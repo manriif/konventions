@@ -21,6 +21,7 @@
  */
 @file:JvmName("KonventionsProjects")
 
+import konventions.ProjectFolder
 import org.gradle.api.initialization.Settings
 
 /**
@@ -33,8 +34,15 @@ import org.gradle.api.initialization.Settings
  * with the same folder, since it is also the name of the published artifact.
  */
 public fun Settings.includeProject(folder: String, vararg subfolders: String) {
-    val folders = listOf(folder, *subfolders)
-    val projectPath = folders.joinToString(":", prefix = ":")
-    include(projectPath)
-    project(projectPath).name = folders.joinToString("-")
+    ProjectFolder(this).includeProject(folder, *subfolders)
+}
+
+/**
+ * Includes the [projects] of the [name] folder of the root directory.
+ *
+ * `folder("cache") { includeProject("core") }` is `includeProject("cache", "core")`. Folders nest,
+ * so that a settings script names each folder once, at any depth.
+ */
+public fun Settings.folder(name: String, projects: ProjectFolder.() -> Unit) {
+    ProjectFolder(this).folder(name, projects)
 }

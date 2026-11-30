@@ -37,7 +37,6 @@ kotlin {
 - [Requirements](#requirements)
 - [Getting started](#getting-started)
 - [Usage](#usage)
-- [Things to know](#things-to-know)
 - [Project state](#project-state)
 - [Modules](#modules)
 - [Documentation](#documentation)
@@ -54,7 +53,7 @@ itself, in its settings and in its modules.
 
 | Plugin                                   | What it does                                                                                                                                                                                                  |
 |------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `io.github.manriif.konventions`          | The settings plugin. Declares the repositories, with the Node.js, Yarn and V8 distributions that the Kotlin plugin downloads. Applies the Java toolchain resolver, and turns on the type-safe project accessors. Gives the `konventionsLibs` catalog of the conventions, and the `includeProject` function. |
+| `io.github.manriif.konventions`          | The settings plugin. Declares the repositories, with the Node.js, Yarn and V8 distributions that the Kotlin plugin downloads. Applies the Java toolchain resolver, and turns on the type-safe project accessors. Gives the `konventionsLibs` catalog of the conventions, and the `includeProject` and `folder` functions. |
 | `io.github.manriif.konventions.local`    | Adds the `local` block, where a module gives its name, its description, the namespace of its Android target and the tags of its Gradle plugins. Sets the group and the version of the module.             |
 | `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.4 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. |
 | `io.github.manriif.konventions.jvm`      | Applies the Kotlin JVM plugin, with the compiler options and the Java toolchain of `kmp`. Adds `kotlin-test` to the tests, and runs them on the JUnit Platform.                                                                                    |
@@ -93,7 +92,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.4"
+    id("io.github.manriif.konventions") version "0.0.5"
 }
 
 rootProject.name = "example-project"
@@ -154,6 +153,9 @@ this page.
 
 ## Usage
 
+**Read [Things to know](docs/things-to-know.md) first.** It lists the pitfalls of the settings,
+the build scripts and Kotlin.
+
 ### Projects
 
 The settings plugin gives `includeProject`, which includes a project from its folders, at any
@@ -168,6 +170,20 @@ The second line includes the project of the `example-extensions/datetime` folder
 `example-extensions-datetime`. Gradle builds a path from the names, so its path is
 `:example-extensions:example-extensions-datetime`. A project named after all its folders keeps a
 unique name, and so a unique artifact, when another project ends with the same folder.
+
+`folder` includes the projects of a folder without repeating its name. Folders nest at any depth.
+
+```kotlin
+folder("example-extensions") {
+    // Same as includeProject("example-extensions", "datetime")
+    includeProject("datetime")
+
+    folder("serialization") {
+        // Same as includeProject("example-extensions", "serialization", "json")
+        includeProject("json")
+    }
+}
+```
 
 ### Targets
 
@@ -264,23 +280,6 @@ Two settings keep a release from breaking the code of its users.
 - The libraries are compiled with Kotlin 2.4 as the language and API version. A library built with
   a newer Kotlin plugin can still be used from Kotlin 2.4.
 
-## Things to know
-
-- The root build script declares the Kotlin and Android plugins with `apply false`. The
-  conventions use their classes without bringing them, so the build fails without them.
-- The root build script also declares each convention that a module applies, like `internal`,
-  with `apply false`. Otherwise Gradle fails with "the plugin is already on the classpath with an
-  unknown version".
-- An included build that runs alone needs its own `konventions` block. Otherwise it takes the one
-  of the build that includes it.
-- Progressive mode is off. It fails the build when the language version is older than the compiler.
-- A catalog version next to `jvm-toolchain`, like `jvm-toolchain-ffm`, turns
-  `libs.versions.jvm.toolchain` into a group. A build script then reads it with `.asProvider()`.
-- The type-safe project accessors are always on. A project can't be named like a member of a Gradle
-  dependency, such as `group`, `name`, `path` or `version`, or Gradle fails to generate them.
-- Kotlin deprecates `macosX64`, `tvosX64` and `watchosX64`. `appleTargets()` will stop working
-  with the version of Kotlin that removes them.
-
 ## Project state
 
 Konventions is experimental, and its conventions may change before version 1.0.
@@ -294,6 +293,7 @@ Konventions is experimental, and its conventions may change before version 1.0.
 
 ## Documentation
 
+- [Things to know](docs/things-to-know.md): the pitfalls of a build on Konventions.
 - [Builds](docs/builds.md): the build logic of a project, and included builds.
 - [Gradle plugins](docs/gradle-plugins.md): publishing Gradle plugins to the Gradle Plugin Portal.
 
