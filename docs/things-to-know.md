@@ -31,5 +31,7 @@ the build up.
 
 - **Progressive mode is off.** It fails the build when the language version is older than the
   compiler.
-- **`appleTargets()` will stop working with the Kotlin version that removes `macosX64`,
-  `tvosX64` and `watchosX64`.** Kotlin deprecates them.
+- **`checkKotlinAbi` fails in a published module once its build moves to Kotlin 2.5.** Kotlin 2.5
+  does not support `macosX64`, `tvosX64`, `watchosX64` and `watchosArm32`, so `appleTargets()`
+  leaves them out, and the klib dump lists the targets of the module. `updateKotlinAbi` records
+  the change. The next release of the module ships without these targets.

@@ -1,7 +1,7 @@
 [versions]
 
 # Project version
-konventions = "0.0.5"
+konventions = "0.0.6"
 
 # Jvm toolchain
 jvm-toolchain = "17"

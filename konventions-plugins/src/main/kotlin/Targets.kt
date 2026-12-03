@@ -26,6 +26,7 @@ import com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtensi
 import konventions.LocalExtension
 import konventions.catalogVersion
 import konventions.environments
+import konventions.kotlinPluginVersion
 import konventions.requiredLocal
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByName
@@ -54,7 +55,7 @@ import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
  * @param linuxArm Whether to add the `linuxArm64` target.
  * @param node Whether JS and Wasm JS run in Node.js.
  * @param wasmWasi Whether to add the Wasm WASI target.
- * @param watchosArm32 Whether to add the `watchosArm32` target.
+ * @param watchosArm32 Whether to add the `watchosArm32` target, which Kotlin 2.5 does not support.
  * @param watchosDeviceArm64 Whether to add the `watchosDeviceArm64` target.
  * @param windows Whether to add the Windows targets.
  */
@@ -92,7 +93,7 @@ public fun KotlinMultiplatformExtension.allTargets(
  *
  * @param androidNative Whether to add the Android Native targets.
  * @param linuxArm Whether to add the `linuxArm64` target.
- * @param watchosArm32 Whether to add the `watchosArm32` target.
+ * @param watchosArm32 Whether to add the `watchosArm32` target, which Kotlin 2.5 does not support.
  * @param watchosDeviceArm64 Whether to add the `watchosDeviceArm64` target.
  * @param windows Whether to add the Windows targets.
  */
@@ -175,6 +176,9 @@ public fun KotlinMultiplatformExtension.androidNativeTargets(): List<KotlinNativ
 /**
  * Adds the Apple targets to `this` [KotlinMultiplatformExtension] and returns them.
  *
+ * Kotlin 2.5 does not support `macosX64`, `tvosX64`, `watchosX64` and `watchosArm32`, so it adds
+ * them only with an older Kotlin.
+ *
  * @param watchosArm32 Whether to add the `watchosArm32` target.
  * @param watchosDeviceArm64 Whether to add the `watchosDeviceArm64` target.
  */
@@ -183,27 +187,30 @@ public fun KotlinMultiplatformExtension.appleTargets(
     watchosArm32: Boolean = true,
     watchosDeviceArm64: Boolean = true,
 ): List<KotlinNativeTarget> = buildList {
-    add(macosX64())
     add(macosArm64())
 
     add(iosX64())
     add(iosArm64())
     add(iosSimulatorArm64())
 
-    add(tvosX64())
     add(tvosArm64())
     add(tvosSimulatorArm64())
 
-    add(watchosX64())
     add(watchosArm64())
     add(watchosSimulatorArm64())
 
-    if (watchosArm32) {
-        add(watchosArm32())
-    }
-
     if (watchosDeviceArm64) {
         add(watchosDeviceArm64())
+    }
+
+    if (project.kotlinPluginVersion < KotlinVersion(2, 5)) {
+        add(macosX64())
+        add(tvosX64())
+        add(watchosX64())
+
+        if (watchosArm32) {
+            add(watchosArm32())
+        }
     }
 }
 

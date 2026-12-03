@@ -81,6 +81,15 @@ internal val Project.repositoryUrl: Provider<String>
     get() = shared.repository.map { "$DEVELOPER_URL/$it" }
 
 /**
+ * The version of the Kotlin plugin of the build, without its patch.
+ */
+internal val Project.kotlinPluginVersion: KotlinVersion
+    get() {
+        val (major, minor) = getKotlinPluginVersion().split('.', '-').take(2).map(String::toInt)
+        return KotlinVersion(major, minor)
+    }
+
+/**
  * Reads the version named [alias] in the `libs` catalog of the build.
  *
  * The conventions are compiled without that catalog, so its typed accessors are out of reach.
@@ -124,10 +133,8 @@ internal fun Project.applyKotlinPlugin(id: String) {
         throw GradleException("The build has no `$id` plugin. $declaration", exception)
     }
 
-    val version = getKotlinPluginVersion()
-    val (major, minor) = version.split('.', '-').take(2).map(String::toInt)
-
-    if (KotlinVersion(major, minor) < KotlinVersion(2, 4)) {
+    if (kotlinPluginVersion < KotlinVersion(2, 4)) {
+        val version = getKotlinPluginVersion()
         val message = "The Kotlin plugin of the build is $version, older than 2.4. $declaration"
         throw GradleException(message)
     }
