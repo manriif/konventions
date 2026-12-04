@@ -21,13 +21,15 @@
  */
 package konventions
 
+import org.gradle.api.file.Directory
 import org.gradle.api.provider.Provider
 
 /**
- * What the `konventions` block of the settings says, as the projects of the build read it.
+ * What the settings say about the project, as the projects of the build read it.
  *
  * The settings plugin gives it to every project, as the `konventionsOfBuild` extension. A project
- * reads it and cannot change it. See [KonventionsExtension] for the meaning of each value.
+ * reads it and cannot change it. See [KonventionsExtension] for the values of the `konventions`
+ * block.
  */
 public interface KonventionsOfBuild {
 
@@ -45,4 +47,10 @@ public interface KonventionsOfBuild {
      * The license of the project.
      */
     public val license: Provider<License>
+
+    /**
+     * The root folder of the repository, which is the one of the outermost build. The paths of the
+     * repository on GitHub start from it.
+     */
+    public val repositoryDirectory: Provider<Directory>
 }

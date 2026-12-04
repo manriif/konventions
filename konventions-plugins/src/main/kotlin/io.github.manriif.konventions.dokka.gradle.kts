@@ -22,6 +22,7 @@
 import konventions.DEVELOPER_NAME
 import konventions.LocalExtension
 import konventions.ModuleDocumentation
+import konventions.pathInRepository
 import konventions.repositoryUrl
 import konventions.requiredLocal
 import konventions.shared
@@ -34,9 +35,14 @@ plugins {
 }
 
 private val localName = requiredLocal(LocalExtension::name)
-private val directory = projectDir.relativeTo(rootDir).invariantSeparatorsPath
+private val directory = pathInRepository(projectDir)
+private val sourceDirectory = projectDir.resolve("src")
 private val readmeFile = layout.projectDirectory.file("README.md")
 private val repository = repositoryUrl
+
+private val sourceUrl = repository.zip(pathInRepository(sourceDirectory)) { url, path ->
+    "$url/tree/main/$path"
+}
 
 private val moduleDocumentation = tasks.register<ModuleDocumentation>("dokkaModuleDocumentation") {
     readme = readmeFile
@@ -63,8 +69,8 @@ dokka {
         }
 
         sourceLink {
-            localDirectory.set(projectDir.resolve("src"))
-            remoteUrl(repository.map { "$it/tree/main/$directory/src" })
+            localDirectory.set(sourceDirectory)
+            remoteUrl(sourceUrl)
             remoteLineSuffix.set("#L")
         }
     }

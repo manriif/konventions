@@ -93,7 +93,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.7"
+    id("io.github.manriif.konventions") version "0.0.8"
 }
 
 rootProject.name = "example-project"

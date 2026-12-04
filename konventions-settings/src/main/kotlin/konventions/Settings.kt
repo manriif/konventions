@@ -24,6 +24,7 @@
 package konventions
 
 import org.gradle.api.artifacts.dsl.RepositoryHandler
+import org.gradle.api.file.Directory
 import org.gradle.api.initialization.Settings
 import org.gradle.api.initialization.resolve.RepositoriesMode
 import org.gradle.api.provider.Provider
@@ -38,6 +39,7 @@ private const val INHERITED_EXTENSION = "konventionsOfIncludingBuild"
 private const val REPOSITORY = "repository"
 private const val INCEPTION_YEAR = "inceptionYear"
 private const val LICENSE = "license"
+private const val REPOSITORY_DIRECTORY = "repositoryDirectory"
 
 private val Conventions = listOf(
     "common",
@@ -54,21 +56,25 @@ private val InheritedType = object : TypeOf<Provider<Map<String, String>>>() {}
 
 internal fun Settings.applyKonventions(extension: KonventionsExtension) {
     enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-    inheritFromIncludingBuild(extension)
+    val repositoryDirectory = inheritFromIncludingBuild(extension)
     declareRepositories()
     importCatalogOfFolderAbove()
     declareConventions()
-    shareWithProjects(extension)
+    shareWithProjects(extension, repositoryDirectory)
 }
 
 ///////////////////////////////////////////////////////////////////////////
 // Included builds
 ///////////////////////////////////////////////////////////////////////////
 
-// An included build takes what the build that includes it says. Each build loads this plugin on
-// its own, so only types of Gradle and of the JDK go from one build to the other.
-private fun Settings.inheritFromIncludingBuild(extension: KonventionsExtension) {
+// An included build takes what the build that includes it says, and the root folder of the
+// repository, which is the one of the outermost build. Each build loads this plugin on its own, so
+// only types of Gradle and of the JDK go from one build to the other.
+private fun Settings.inheritFromIncludingBuild(
+    extension: KonventionsExtension,
+): Provider<Directory> {
     val inherited = gradle.parent?.extensions?.findByType(InheritedType)
+    val rootDirectory = layout.rootDirectory
 
     if (inherited != null) {
         extension.repository.convention(inherited.map { it.getValue(REPOSITORY) })
@@ -76,15 +82,23 @@ private fun Settings.inheritFromIncludingBuild(extension: KonventionsExtension) 
         extension.license.convention(inherited.map { License.valueOf(it.getValue(LICENSE)) })
     }
 
+    val repositoryDirectory = when (inherited) {
+        null -> providers.provider { rootDirectory }
+        else -> inherited.map { rootDirectory.dir(it.getValue(REPOSITORY_DIRECTORY)) }
+    }
+
     val shared = providers.provider {
         mapOf(
             REPOSITORY to extension.repository.get(),
             INCEPTION_YEAR to extension.inceptionYear.get().toString(),
             LICENSE to extension.license.get().name,
+            REPOSITORY_DIRECTORY to repositoryDirectory.get().asFile.path,
         )
     }
 
     gradle.extensions.add(InheritedType, INHERITED_EXTENSION, shared)
+
+    return repositoryDirectory
 }
 
 // A build without a catalog takes the one of the folder above. This is how the builds of a
@@ -188,13 +202,16 @@ private fun Settings.declareConventions() {
 
 // Gives each project what the settings say. The action only captures values that Gradle can
 // isolate, so that it works with Isolated Projects.
-private fun Settings.shareWithProjects(extension: KonventionsExtension) {
+private fun Settings.shareWithProjects(
+    extension: KonventionsExtension,
+    repositoryDirectory: Provider<Directory>,
+) {
     val repository = extension.repository
     val inceptionYear = extension.inceptionYear
     val license = extension.license
 
     gradle.lifecycle.beforeProject {
-        val shared = SharedKonventions(repository, inceptionYear, license)
+        val shared = SharedKonventions(repository, inceptionYear, license, repositoryDirectory)
         extensions.add<KonventionsOfBuild>(SHARED_EXTENSION, shared)
     }
 }
@@ -203,4 +220,5 @@ private class SharedKonventions(
     override val repository: Provider<String>,
     override val inceptionYear: Provider<Int>,
     override val license: Provider<License>,
+    override val repositoryDirectory: Provider<Directory>,
 ) : KonventionsOfBuild

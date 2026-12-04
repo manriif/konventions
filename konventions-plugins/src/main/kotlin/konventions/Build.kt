@@ -29,6 +29,7 @@ import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
+import java.io.File
 import kotlin.reflect.KProperty1
 
 ///////////////////////////////////////////////////////////////////////////
@@ -57,7 +58,7 @@ internal const val DEVELOPER_URL = "https://$GITHUB_PATH"
 ///////////////////////////////////////////////////////////////////////////
 
 /**
- * What the `konventions` block of the settings says about the project.
+ * What the settings say about the project.
  */
 internal val Project.shared: KonventionsOfBuild
     get() = extensions.getByType()
@@ -79,6 +80,13 @@ internal val Project.repositoryPath: Provider<String>
  */
 internal val Project.repositoryUrl: Provider<String>
     get() = shared.repository.map { "$DEVELOPER_URL/$it" }
+
+/**
+ * The path of [file] from the root of the repository, like `example/src`, as the URLs of GitHub
+ * take it.
+ */
+internal fun Project.pathInRepository(file: File): Provider<String> =
+    shared.repositoryDirectory.map { file.relativeTo(it.asFile).invariantSeparatorsPath }
 
 /**
  * The version of the Kotlin plugin of the build, without its patch.
