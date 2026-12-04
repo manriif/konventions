@@ -39,7 +39,17 @@ private const val REPOSITORY = "repository"
 private const val INCEPTION_YEAR = "inceptionYear"
 private const val LICENSE = "license"
 
-private val Conventions = listOf("common", "dokka", "internal", "jvm", "kmp", "local", "publish")
+private val Conventions = listOf(
+    "common",
+    "dokka",
+    "internal",
+    "jvm",
+    "kmp",
+    "local",
+    "publish",
+    "root",
+)
+
 private val InheritedType = object : TypeOf<Provider<Map<String, String>>>() {}
 
 internal fun Settings.applyKonventions(extension: KonventionsExtension) {
@@ -103,7 +113,7 @@ private fun Settings.declareRepositories() {
             mavenCentral()
             google()
 
-            // The Kotlin plugin downloads Node.js, Yarn and V8 from these
+            // The Kotlin plugin downloads Node.js, Yarn, V8 and Binaryen from these
             distribution(
                 url = "https://nodejs.org/dist",
                 pattern = "v[revision]/[artifact](-v[revision]-[classifier]).[ext]",
@@ -123,6 +133,13 @@ private fun Settings.declareRepositories() {
                 pattern = "[artifact]-[revision].[ext]",
                 group = "google.d8",
                 module = "v8",
+            )
+
+            distribution(
+                url = "https://github.com/WebAssembly/binaryen/releases/download",
+                pattern = "version_[revision]/binaryen-version_[revision]-[classifier].[ext]",
+                group = "com.github.webassembly",
+                module = "binaryen",
             )
 
             if (gradle.parent != null) {

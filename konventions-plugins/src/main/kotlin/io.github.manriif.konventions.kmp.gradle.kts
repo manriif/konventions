@@ -21,6 +21,7 @@
  */
 import konventions.applyKotlinPlugin
 import konventions.configureKotlin
+import konventions.leaveToolRepositoriesToSettings
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile
@@ -30,6 +31,7 @@ plugins {
 }
 
 applyKotlinPlugin("org.jetbrains.kotlin.multiplatform")
+leaveToolRepositoriesToSettings()
 
 extensions.configure<KotlinMultiplatformExtension> {
     configureKotlin()

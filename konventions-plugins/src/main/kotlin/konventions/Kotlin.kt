@@ -21,12 +21,28 @@
  */
 package konventions
 
+import org.gradle.api.Project
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.kotlin.dsl.assign
+import org.gradle.kotlin.dsl.the
+import org.gradle.kotlin.dsl.withType
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.d8.D8EnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.d8.D8Plugin
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec
 
 ///////////////////////////////////////////////////////////////////////////
 // Compilation
@@ -72,5 +88,41 @@ internal fun KotlinJsTargetDsl.environments(browser: Boolean, node: Boolean) {
 
     if (node) {
         nodejs()
+    }
+}
+
+///////////////////////////////////////////////////////////////////////////
+// Tools
+///////////////////////////////////////////////////////////////////////////
+
+/**
+ * Keeps the Kotlin plugin from adding the repositories of Node.js, Yarn, V8 and Binaryen to this
+ * project. The settings declare them, and Gradle ignores the repositories of a project with a
+ * warning.
+ */
+@OptIn(ExperimentalWasmDsl::class)
+internal fun Project.leaveToolRepositoriesToSettings() {
+    plugins.withType<NodeJsPlugin> {
+        the<NodeJsEnvSpec>().downloadBaseUrl = null
+    }
+
+    plugins.withType<WasmNodeJsPlugin> {
+        the<WasmNodeJsEnvSpec>().downloadBaseUrl = null
+    }
+
+    plugins.withType<YarnPlugin> {
+        the<YarnRootEnvSpec>().downloadBaseUrl = null
+    }
+
+    plugins.withType<WasmYarnPlugin> {
+        the<WasmYarnRootEnvSpec>().downloadBaseUrl = null
+    }
+
+    plugins.withType<D8Plugin> {
+        the<D8EnvSpec>().downloadBaseUrl = null
+    }
+
+    plugins.withType<BinaryenPlugin> {
+        the<BinaryenEnvSpec>().downloadBaseUrl = null
     }
 }

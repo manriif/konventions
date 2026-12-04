@@ -53,14 +53,15 @@ itself, in its settings and in its modules.
 
 | Plugin                                   | What it does                                                                                                                                                                                                  |
 |------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `io.github.manriif.konventions`          | The settings plugin. Declares the repositories, with the Node.js, Yarn and V8 distributions that the Kotlin plugin downloads. Applies the Java toolchain resolver, and turns on the type-safe project accessors. Gives the `konventionsLibs` catalog of the conventions, and the `includeProject` and `folder` functions. |
+| `io.github.manriif.konventions`          | The settings plugin. Declares the repositories, with the Node.js, Yarn, V8 and Binaryen distributions that the Kotlin plugin downloads. Applies the Java toolchain resolver, and turns on the type-safe project accessors. Gives the `konventionsLibs` catalog of the conventions, and the `includeProject` and `folder` functions. |
 | `io.github.manriif.konventions.local`    | Adds the `local` block, where a module gives its name, its description, the namespace of its Android target and the tags of its Gradle plugins. Sets the group and the version of the module.             |
-| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.4 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. |
+| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.4 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8 and Binaryen distributions in the module, since the settings declare them. |
 | `io.github.manriif.konventions.jvm`      | Applies the Kotlin JVM plugin, with the compiler options and the Java toolchain of `kmp`. Adds `kotlin-test` to the tests, and runs them on the JUnit Platform.                                                                                    |
 | `io.github.manriif.konventions.publish`  | Publishes to Maven Central with the vanniktech plugin, signs the publications and fills the POM.                                                                                                             |
 | `io.github.manriif.konventions.dokka`    | Configures the API reference, with the `README.md` of the module as its first page. In the root project, writes it to `docs/api/<version>`, except in an included build. |
 | `io.github.manriif.konventions.internal` | Applies `dokka` and `publish`, for a published module that only the other modules of the project use. Records no API. |
 | `io.github.manriif.konventions.common`   | Applies `internal`. With `kmp` or `jvm`, checks the public API against the dump committed in the module. |
+| `io.github.manriif.konventions.root`     | Applies `dokka`, for the root project of a build with several projects. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8 and Binaryen distributions in the root project, where it sets up Node.js and Yarn for the whole build. |
 
 A public module applies `common` next to `kmp` or `jvm`. A published module that only the other
 modules of the project use applies `internal` instead, since its public declarations are not the
@@ -92,7 +93,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.6"
+    id("io.github.manriif.konventions") version "0.0.7"
 }
 
 rootProject.name = "example-project"
@@ -123,15 +124,15 @@ The conventions read these versions from the `libs` catalog of the build.
 ### Root project
 
 The root build script declares the Kotlin and Android plugins and the conventions that the modules
-apply. It also gathers the API reference of the modules.
+apply. It applies `root`, and gathers the API reference of the modules.
 
 ```kotlin
 plugins {
     alias(libs.plugins.android.multiplatformLibrary) apply false
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(konventionsLibs.plugins.common) apply false
-    alias(konventionsLibs.plugins.dokka)
     alias(konventionsLibs.plugins.kmp) apply false
+    alias(konventionsLibs.plugins.root)
 }
 
 local {
@@ -144,7 +145,8 @@ dependencies {
 ```
 
 A build with Kotlin JVM modules only declares the Kotlin JVM plugin instead. A build with a single
-project applies the Kotlin plugin in its own `plugins` block, next to the conventions.
+project applies the Kotlin plugin in its own `plugins` block, next to the conventions, without
+`root`.
 
 ### Modules
 
