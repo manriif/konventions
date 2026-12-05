@@ -41,12 +41,20 @@ import org.jetbrains.kotlin.gradle.targets.wasm.d8.D8EnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.d8.D8Plugin
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.wasmtime.WasmtimeEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.wasmtime.WasmtimePlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec
 
 ///////////////////////////////////////////////////////////////////////////
 // Compilation
 ///////////////////////////////////////////////////////////////////////////
+
+/**
+ * The id of the `kotlin-dsl` plugin. It applies the Kotlin plugin of Gradle, unless the build
+ * declares another one.
+ */
+internal const val KOTLIN_DSL_PLUGIN = "org.gradle.kotlin.kotlin-dsl"
 
 /**
  * Configures the Kotlin compilation that the multiplatform and the JVM modules share.
@@ -58,8 +66,8 @@ internal fun <E> E.configureKotlin()
     explicitApi()
 
     compilerOptions {
-        languageVersion = KotlinVersion.KOTLIN_2_4
-        apiVersion = KotlinVersion.KOTLIN_2_4
+        languageVersion = KotlinVersion.KOTLIN_2_5
+        apiVersion = KotlinVersion.KOTLIN_2_5
         allWarningsAsErrors = true
 
         freeCompilerArgs.run {
@@ -96,9 +104,9 @@ internal fun KotlinJsTargetDsl.environments(browser: Boolean, node: Boolean) {
 ///////////////////////////////////////////////////////////////////////////
 
 /**
- * Keeps the Kotlin plugin from adding the repositories of Node.js, Yarn, V8 and Binaryen to this
- * project. The settings declare them, and Gradle ignores the repositories of a project with a
- * warning.
+ * Keeps the Kotlin plugin from adding the repositories of Node.js, Yarn, V8, Binaryen and wasmtime
+ * to this project. The settings declare them, and Gradle ignores the repositories of a project with
+ * a warning.
  */
 @OptIn(ExperimentalWasmDsl::class)
 internal fun Project.leaveToolRepositoriesToSettings() {
@@ -124,5 +132,9 @@ internal fun Project.leaveToolRepositoriesToSettings() {
 
     plugins.withType<BinaryenPlugin> {
         the<BinaryenEnvSpec>().downloadBaseUrl = null
+    }
+
+    plugins.withType<WasmtimePlugin> {
+        the<WasmtimeEnvSpec>().downloadBaseUrl = null
     }
 }

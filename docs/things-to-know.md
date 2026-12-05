@@ -31,7 +31,16 @@ the build up.
 
 - **Progressive mode is off.** It fails the build when the language version is older than the
   compiler.
-- **`checkKotlinAbi` fails in a published module once its build moves to Kotlin 2.5.** Kotlin 2.5
+- **`checkKotlinAbi` fails in a published module whose dump comes from Kotlin 2.4.** Kotlin 2.5
   does not support `macosX64`, `tvosX64`, `watchosX64` and `watchosArm32`, so `appleTargets()`
-  leaves them out, and the klib dump lists the targets of the module. `updateKotlinAbi` records
+  does not add them, and the klib dump lists the targets of the module. `updateKotlinAbi` records
   the change. The next release of the module ships without these targets.
+- **A workflow that names `wasmWasiNodeTest` fails on an unknown task.** `wasmWasiTargets()` runs
+  the tests in wasmtime, so the Kotlin plugin names the task `wasmWasiWasmtimeTest`. Name
+  `wasmWasiTest` instead, which runs them whatever the runtime.
+- **A library that runs inside Gradle needs the API version of the Kotlin of Gradle.** Gradle loads
+  its own standard library first, 2.4.21 with Gradle 9.9. With API version 2.5, the library may call
+  a member that the standard library 2.5 adds to an existing class, and fail with
+  `NoSuchMethodError`. Such a module sets the language and API version of the oldest Gradle it
+  supports, in its `kotlin` block, or in a convention of the project's `build-logic` when several
+  modules need it.

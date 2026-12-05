@@ -31,11 +31,14 @@ sourceSets.main {
 pluginManager.apply("org.gradle.kotlin.kotlin-dsl")
 
 dependencies {
+    compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.gradle.pluginPublish)
+    compileOnly(libs.kotlin.gradlePlugin)
 
-    implementation(libs.android.gradlePlugin)
     implementation(libs.dokka.gradlePlugin)
     implementation(libs.foojay.resolver)
-    implementation(libs.kotlin.gradlePlugin)
     implementation(libs.vanniktech.mavenPublish)
+
+    // The vanniktech plugin reads the Kotlin plugin that `kotlin-dsl` applies to the modules
+    runtimeOnly(embeddedKotlin("gradle-plugin"))
 }

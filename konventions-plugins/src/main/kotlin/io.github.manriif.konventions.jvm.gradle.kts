@@ -19,14 +19,24 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
+import konventions.KOTLIN_DSL_PLUGIN
 import konventions.applyKotlinPlugin
 import konventions.configureKotlin
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 applyKotlinPlugin("org.jetbrains.kotlin.jvm")
 
 extensions.configure<KotlinJvmProjectExtension> {
     configureKotlin()
+}
+
+// `kotlin-dsl` sets language version 2.2 on the compile tasks. Kotlin 2.5 deprecates it, and every
+// warning is an error.
+pluginManager.withPlugin(KOTLIN_DSL_PLUGIN) {
+    tasks.withType<KotlinCompile>().configureEach {
+        compilerOptions.freeCompilerArgs.add("-Xsuppress-version-warnings")
+    }
 }
 
 dependencies {

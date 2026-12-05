@@ -1,17 +1,17 @@
 [versions]
 
 # Project version
-konventions = "0.0.8"
+konventions = "0.0.9"
 
 # Jvm toolchain
 jvm-toolchain = "17"
 
 # Libs
-android-gradlePlugin = "9.3.0"
+android-gradlePlugin = "9.5.3"
 dokka = "2.3.0"
 foojay-resolver = "1.0.0"
 gradle-pluginPublish = "2.2.1"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 vanniktech-mavenPublish = "0.37.0"
 
 [libraries]

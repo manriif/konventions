@@ -30,5 +30,11 @@ like the Kotlin plugin. The conventions use its classes without bringing it.
 
 `./gradlew publishPlugins` publishes the plugins to the Portal, next to `publishToMavenCentral`.
 
-A module built with `kotlin-dsl` keeps the language and API version that `kotlin-dsl` sets, the
-one of the Kotlin that Gradle runs.
+`kotlin-dsl` alone applies the Kotlin plugin of Gradle, 2.4.21 with Gradle 9.9, older than the 2.5
+that `jvm` requires. So the build declares the Kotlin JVM plugin, like any build on Konventions: in
+the root build script with `apply false`, or next to `kotlin-dsl` in a build with a single project.
+
+A module built with `kotlin-dsl` keeps the language and API version that `kotlin-dsl` sets, 2.2 with
+Gradle 9.9. Kotlin 2.5 deprecates that version, and warnings are errors, so `jvm` turns off the
+version warnings of such a module. Gradle and the Kotlin plugin still print a warning each in a
+build that compiles such a module, since `kotlin-dsl` expects the Kotlin that Gradle runs.

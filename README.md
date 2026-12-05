@@ -3,7 +3,7 @@
 ![Stability](https://img.shields.io/badge/stability-experimental-orange.svg)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.manriif.konventions/konventions-settings?label=Maven%20Central&logo=apache-maven&color=teal)](https://central.sonatype.com/artifact/io.github.manriif.konventions/konventions-settings)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4%2B-purple.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5%2B-purple.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
 The Gradle conventions of the Kotlin libraries of [manriif](https://github.com/manriif):
 repositories, compilation, targets, source sets, API reference and publication.
@@ -53,15 +53,15 @@ itself, in its settings and in its modules.
 
 | Plugin                                   | What it does                                                                                                                                                                                                  |
 |------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `io.github.manriif.konventions`          | The settings plugin. Declares the repositories, with the Node.js, Yarn, V8 and Binaryen distributions that the Kotlin plugin downloads. Applies the Java toolchain resolver, and turns on the type-safe project accessors. Gives the `konventionsLibs` catalog of the conventions, and the `includeProject` and `folder` functions. |
+| `io.github.manriif.konventions`          | The settings plugin. Declares the repositories, with the Node.js, Yarn, V8, Binaryen and wasmtime distributions that the Kotlin plugin downloads. Applies the Java toolchain resolver, and turns on the type-safe project accessors. Gives the `konventionsLibs` catalog of the conventions, and the `includeProject` and `folder` functions. |
 | `io.github.manriif.konventions.local`    | Adds the `local` block, where a module gives its name, its description, the namespace of its Android target and the tags of its Gradle plugins. Sets the group and the version of the module.             |
-| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.4 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8 and Binaryen distributions in the module, since the settings declare them. |
-| `io.github.manriif.konventions.jvm`      | Applies the Kotlin JVM plugin, with the compiler options and the Java toolchain of `kmp`. Adds `kotlin-test` to the tests, and runs them on the JUnit Platform.                                                                                    |
+| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.5 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the module, since the settings declare them. |
+| `io.github.manriif.konventions.jvm`      | Applies the Kotlin JVM plugin, with the compiler options and the Java toolchain of `kmp`. Adds `kotlin-test` to the tests, and runs them on the JUnit Platform. Turns off the version warnings of a module with `kotlin-dsl`.                                                                                    |
 | `io.github.manriif.konventions.publish`  | Publishes to Maven Central with the vanniktech plugin, signs the publications and fills the POM.                                                                                                             |
 | `io.github.manriif.konventions.dokka`    | Configures the API reference, with the `README.md` of the module as its first page. In the root project, writes it to `docs/api/<version>`, except in an included build. |
 | `io.github.manriif.konventions.internal` | Applies `dokka` and `publish`, for a published module that only the other modules of the project use. Records no API. |
 | `io.github.manriif.konventions.common`   | Applies `internal`. With `kmp` or `jvm`, checks the public API against the dump committed in the module. |
-| `io.github.manriif.konventions.root`     | Applies `dokka`, for the root project of a build with several projects. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8 and Binaryen distributions in the root project, where it sets up Node.js and Yarn for the whole build. |
+| `io.github.manriif.konventions.root`     | Applies `dokka`, for the root project of a build with several projects. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the root project, where it sets up Node.js and Yarn for the whole build. |
 
 A public module applies `common` next to `kmp` or `jvm`. A published module that only the other
 modules of the project use applies `internal` instead, since its public declarations are not the
@@ -70,7 +70,7 @@ and records no API.
 
 ## Requirements
 
-- Kotlin 2.4 or later.
+- Kotlin 2.5 or later.
 - Gradle 9.9 or later.
 - The Android Gradle plugin 9 or later, for a module with the Android target.
 
@@ -93,7 +93,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.8"
+    id("io.github.manriif.konventions") version "0.0.9"
 }
 
 rootProject.name = "example-project"
@@ -217,7 +217,7 @@ kotlin {
 ```
 
 JS and Wasm JS run in a browser and in Node.js. The `browser` and `node` flags of `allTargets()`
-and `webTargets()` choose one of them. Wasm WASI only runs in Node.js.
+and `webTargets()` choose one of them. Wasm WASI runs in wasmtime.
 
 ### Source sets
 
@@ -279,8 +279,15 @@ Two settings keep a release from breaking the code of its users.
 - The public API of a public module is recorded in its `api` folder. The build fails when the
   code no longer matches it. After an intended change, run `./gradlew updateKotlinAbi` and commit
   the new dump, so that the change shows in the review.
-- The libraries are compiled with Kotlin 2.4 as the language and API version. A library built with
-  a newer Kotlin plugin can still be used from Kotlin 2.4.
+- The libraries are compiled with Kotlin 2.5 as the language and API version. A newer Kotlin in
+  the build keeps their metadata at 2.5, and keeps them from calling a newer API of the standard
+  library.
+
+The Kotlin of the build still sets the oldest Kotlin that a project can use the libraries from. On
+the JVM and Android, it is the version before, since Kotlin reads the metadata of the next version.
+On Native, JS and Wasm, it is the same version. A klib holds the ABI version of the Kotlin that
+built it, whatever the language version, and an older Kotlin refuses it.
+[Things to know](docs/things-to-know.md#kotlin) tells what a library that runs inside Gradle needs.
 
 ## Project state
 

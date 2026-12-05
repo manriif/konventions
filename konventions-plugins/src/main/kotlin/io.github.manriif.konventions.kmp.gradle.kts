@@ -24,7 +24,6 @@ import konventions.configureKotlin
 import konventions.leaveToolRepositoriesToSettings
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
-import org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile
 
 plugins {
     id("io.github.manriif.konventions.local")
@@ -43,14 +42,5 @@ extensions.configure<KotlinMultiplatformExtension> {
 
     sourceSets.commonTest.dependencies {
         implementation(kotlin("test"))
-    }
-}
-
-// The stdlib gives two libraries named `kotlin-stdlib-common` to a native source set below one
-// that native shares with the web only, like `nonJava`, and the compiler warns about it. Each
-// target still compiles that code with every warning as an error.
-tasks.withType<KotlinNativeCompile>().configureEach {
-    if (name.endsWith("KotlinMetadata")) {
-        compilerOptions.allWarningsAsErrors = false
     }
 }

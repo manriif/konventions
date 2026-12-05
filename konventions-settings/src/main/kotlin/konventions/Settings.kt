@@ -127,7 +127,7 @@ private fun Settings.declareRepositories() {
             mavenCentral()
             google()
 
-            // The Kotlin plugin downloads Node.js, Yarn, V8 and Binaryen from these
+            // The Kotlin plugin downloads Node.js, Yarn, V8, Binaryen and wasmtime from these
             distribution(
                 url = "https://nodejs.org/dist",
                 pattern = "v[revision]/[artifact](-v[revision]-[classifier]).[ext]",
@@ -154,6 +154,13 @@ private fun Settings.declareRepositories() {
                 pattern = "version_[revision]/binaryen-version_[revision]-[classifier].[ext]",
                 group = "com.github.webassembly",
                 module = "binaryen",
+            )
+
+            distribution(
+                url = "https://github.com/bytecodealliance/wasmtime/releases/download",
+                pattern = "v[revision]/[artifact]-v[revision]-[classifier].[ext]",
+                group = "bytecodealliance.wasmtime",
+                module = "wasmtime",
             )
 
             if (gradle.parent != null) {
