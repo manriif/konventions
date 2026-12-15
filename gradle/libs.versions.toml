@@ -1,17 +1,18 @@
 [versions]
 
 # Project version
-konventions = "0.0.9"
+konventions = "0.0.10"
 
 # Jvm toolchain
-jvm-toolchain = "17"
+jvm-toolchain-default = "17"
 
 # Libs
 android-gradlePlugin = "9.5.3"
-dokka = "2.3.0"
+dokka = "2.3.1"
 foojay-resolver = "1.0.0"
 gradle-pluginPublish = "2.2.1"
 kotlin = "2.5.0"
+kotlinx-benchmark = "0.5.0"
 vanniktech-mavenPublish = "0.37.0"
 
 [libraries]
@@ -21,4 +22,5 @@ dokka-gradlePlugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", versi
 foojay-resolver = { module = "org.gradle.toolchains:foojay-resolver", version.ref = "foojay-resolver" }
 gradle-pluginPublish = { module = "com.gradle.publish:plugin-publish-plugin", version.ref = "gradle-pluginPublish" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlinx-benchmarkPlugin = { module = "org.jetbrains.kotlinx:kotlinx-benchmark-plugin", version.ref = "kotlinx-benchmark" }
 vanniktech-mavenPublish = { module = "com.vanniktech:gradle-maven-publish-plugin", version.ref = "vanniktech-mavenPublish" }

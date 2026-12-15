@@ -34,6 +34,7 @@ dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.gradle.pluginPublish)
     compileOnly(libs.kotlin.gradlePlugin)
+    compileOnly(libs.kotlinx.benchmarkPlugin)
 
     implementation(libs.dokka.gradlePlugin)
     implementation(libs.foojay.resolver)

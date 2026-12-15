@@ -127,24 +127,33 @@ internal fun Project.requiredLocal(
 }
 
 /**
+ * Applies the plugin [id], which the build declares without the conventions bringing it.
+ *
+ * @throws GradleException When the build has no such plugin.
+ */
+internal fun Project.applyDeclaredPlugin(id: String) {
+    try {
+        pluginManager.apply(id)
+    } catch (exception: UnknownPluginException) {
+        throw GradleException("The build has no `$id` plugin. ${declaration(id)}", exception)
+    }
+}
+
+/**
  * Applies the Kotlin plugin [id], which the build declares without the conventions bringing it.
  *
  * @throws GradleException When the build has no such plugin, or one older than Kotlin 2.5.
  */
 internal fun Project.applyKotlinPlugin(id: String) {
-    val declaration = "Declare `$id` in the root build script, with `apply false` in a build " +
-        "with several projects"
-
-    try {
-        pluginManager.apply(id)
-    } catch (exception: UnknownPluginException) {
-        throw GradleException("The build has no `$id` plugin. $declaration", exception)
-    }
+    applyDeclaredPlugin(id)
 
     if (kotlinPluginVersion < KotlinVersion(2, 5)) {
         val version = getKotlinPluginVersion()
         val origin = if (pluginManager.hasPlugin(KOTLIN_DSL_PLUGIN)) ", from `kotlin-dsl`" else ""
         val message = "The Kotlin plugin of the build is $version$origin, older than 2.5"
-        throw GradleException("$message. $declaration")
+        throw GradleException("$message. ${declaration(id)}")
     }
 }
+
+private fun declaration(id: String): String =
+    "Declare `$id` in the root build script, with `apply false` in a build with several projects"

@@ -27,8 +27,13 @@ import konventions.LocalExtension
 import konventions.catalogVersion
 import konventions.environments
 import konventions.requiredLocal
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JavaToolchainService
+import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByName
+import org.gradle.kotlin.dsl.getByType
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
@@ -38,6 +43,7 @@ import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmJsTargetDsl
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmWasiTargetDsl
 import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
+import org.jetbrains.kotlin.gradle.tasks.UsesKotlinJavaToolchain
 
 ///////////////////////////////////////////////////////////////////////////
 // Groups
@@ -196,6 +202,10 @@ public fun KotlinMultiplatformExtension.appleTargets(
 /**
  * Adds the JS target to `this` [KotlinMultiplatformExtension] and returns it in a list.
  *
+ * In Node.js, Mocha gives a test 30 seconds instead of 2, since a test that takes milliseconds
+ * alone can take seconds while a parallel build keeps the machine busy. A module that calls
+ * `useMocha` on the test task replaces that timeout with its own.
+ *
  * @param browser Whether the target runs in a browser.
  * @param node Whether the target runs in Node.js.
  */
@@ -205,6 +215,16 @@ public fun KotlinMultiplatformExtension.jsTargets(
 ): List<KotlinJsTargetDsl> = listOf(
     js {
         environments(browser = browser, node = node)
+
+        if (node) {
+            nodejs {
+                testTask {
+                    useMocha {
+                        timeout = "30s"
+                    }
+                }
+            }
+        }
     }
 )
 
@@ -260,3 +280,44 @@ public fun KotlinMultiplatformExtension.wasmWasiTargets(): List<KotlinWasmWasiTa
  */
 public fun KotlinMultiplatformExtension.windowsTargets(): List<KotlinNativeTargetWithHostTests> =
     listOf(mingwX64())
+
+///////////////////////////////////////////////////////////////////////////
+// Toolchains
+///////////////////////////////////////////////////////////////////////////
+
+/**
+ * Compiles and tests the JVM target of desktops and servers with the JDK named
+ * `jvm-toolchain-desktop` in the catalog, for code that needs a newer Java than Android, like the
+ * foreign function API of Java 22.
+ *
+ * The other targets keep the JDK of `jvm-toolchain-default`, so that Android and its lint stay on
+ * the JDK that Gradle runs on. The JVM tests run with native access enabled, so that the JDK does
+ * not warn when they call native code.
+ */
+public fun KotlinMultiplatformExtension.jvmToolchainDesktop() {
+    val version = project.catalogVersion(
+        alias = "jvm-toolchain-desktop",
+        purpose = "the JDK of the JVM target of desktops and servers",
+    )
+
+    val launcher = project.extensions.getByType<JavaToolchainService>().launcherFor {
+        languageVersion = JavaLanguageVersion.of(version)
+    }
+
+    targets.withType<KotlinJvmTarget>().configureEach {
+        compilations.configureEach {
+            compileTaskProvider.configure {
+                if (this is UsesKotlinJavaToolchain) {
+                    kotlinJavaToolchain.toolchain.use(launcher)
+                }
+            }
+        }
+
+        testRuns.configureEach {
+            executionTask.configure {
+                javaLauncher = launcher
+                jvmArgs("--enable-native-access=ALL-UNNAMED")
+            }
+        }
+    }
+}

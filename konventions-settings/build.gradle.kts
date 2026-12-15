@@ -33,7 +33,7 @@ kotlin {
     explicitApi()
 
     jvmToolchain {
-        languageVersion = JavaLanguageVersion.of(libs.versions.jvm.toolchain.get())
+        languageVersion = JavaLanguageVersion.of(libs.versions.jvm.toolchain.default.get())
     }
 }
 

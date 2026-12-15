@@ -55,18 +55,20 @@ itself, in its settings and in its modules.
 |------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `io.github.manriif.konventions`          | The settings plugin. Declares the repositories, with the Node.js, Yarn, V8, Binaryen and wasmtime distributions that the Kotlin plugin downloads. Applies the Java toolchain resolver, and turns on the type-safe project accessors. Gives the `konventionsLibs` catalog of the conventions, and the `includeProject` and `folder` functions. |
 | `io.github.manriif.konventions.local`    | Adds the `local` block, where a module gives its name, its description, the namespace of its Android target and the tags of its Gradle plugins. Sets the group and the version of the module.             |
-| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.5 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the module, since the settings declare them. |
+| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.5 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Opts the Native source sets into the C interop and the JS and Wasm JS ones into the JS interop. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the module, since the settings declare them. |
 | `io.github.manriif.konventions.jvm`      | Applies the Kotlin JVM plugin, with the compiler options and the Java toolchain of `kmp`. Adds `kotlin-test` to the tests, and runs them on the JUnit Platform. Turns off the version warnings of a module with `kotlin-dsl`.                                                                                    |
+| `io.github.manriif.konventions.gradle-runtime` | Applies `jvm`, with the language and API version of the oldest Gradle that runs the module, for a library that runs inside Gradle. |
 | `io.github.manriif.konventions.publish`  | Publishes to Maven Central with the vanniktech plugin, signs the publications and fills the POM.                                                                                                             |
-| `io.github.manriif.konventions.dokka`    | Configures the API reference, with the `README.md` of the module as its first page. In the root project, writes it to `docs/api/<version>`, except in an included build. |
+| `io.github.manriif.konventions.dokka`    | Configures the API reference, with the `README.md` of the module as its first page, generated sources included. In the root project, writes it to `docs/api/<version>`, except in an included build. |
 | `io.github.manriif.konventions.internal` | Applies `dokka` and `publish`, for a published module that only the other modules of the project use. Records no API. |
 | `io.github.manriif.konventions.common`   | Applies `internal`. With `kmp` or `jvm`, checks the public API against the dump committed in the module. |
 | `io.github.manriif.konventions.root`     | Applies `dokka`, for the root project of a build with several projects. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the root project, where it sets up Node.js and Yarn for the whole build. |
+| `io.github.manriif.konventions.benchmark` | Applies `kmp` and the kotlinx-benchmark plugin, for a module of benchmarks. Adds the JVM target, its benchmarks, those of the native target of the machine and the runtime of kotlinx-benchmark. Turns off explicit API mode. |
 
 A public module applies `common` next to `kmp` or `jvm`. A published module that only the other
 modules of the project use applies `internal` instead, since its public declarations are not the
 API of the library. A module with tests only applies `kmp` or `jvm` alone. It is not published
-and records no API.
+and records no API. A library that runs inside Gradle applies `gradle-runtime` in place of `jvm`.
 
 ## Requirements
 
@@ -74,8 +76,8 @@ and records no API.
 - Gradle 9.9 or later.
 - The Android Gradle plugin 9 or later, for a module with the Android target.
 
-Konventions does not bring the Kotlin and Android plugins. Each build applies its own, at the
-versions it chooses.
+Konventions does not bring the Kotlin, Android and kotlinx-benchmark plugins. Each build applies
+its own, at the versions it chooses.
 
 ## Getting started
 
@@ -93,7 +95,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.9"
+    id("io.github.manriif.konventions") version "0.0.10"
 }
 
 rootProject.name = "example-project"
@@ -114,12 +116,14 @@ includeProject("example")
 
 The conventions read these versions from the `libs` catalog of the build.
 
-| Version               | Use                                                    |
-|-----------------------|--------------------------------------------------------|
-| `<repository>`        | The version of the modules, like `example = "0.0.1"`.  |
-| `jvm-toolchain`       | The Java toolchain of the Kotlin compilations.         |
-| `android-sdk-compile` | The compile SDK of the Android target.                 |
-| `android-sdk-min`     | The minimum SDK of the Android target.                 |
+| Version                 | Use                                                                                               |
+|-------------------------|---------------------------------------------------------------------------------------------------|
+| `<repository>`          | The version of the modules, like `example = "0.0.1"`.                                             |
+| `jvm-toolchain-default` | The Java toolchain of the Kotlin compilations.                                                    |
+| `jvm-toolchain-desktop` | The Java toolchain of the JVM target with `jvmToolchainDesktop()`, like `"22"`.                   |
+| `android-sdk-compile`   | The compile SDK of the Android target.                                                            |
+| `android-sdk-min`       | The minimum SDK of the Android target.                                                            |
+| `gradle-kotlin`         | The Kotlin of the oldest Gradle that runs a `gradle-runtime` module, like `"2.4"` for Gradle 9.7. |
 
 ### Root project
 
@@ -219,6 +223,15 @@ kotlin {
 JS and Wasm JS run in a browser and in Node.js. The `browser` and `node` flags of `allTargets()`
 and `webTargets()` choose one of them. Wasm WASI runs in wasmtime.
 
+Mocha gives a JS test 30 seconds instead of 2, since a test that takes milliseconds alone can take
+seconds while a parallel build keeps the machine busy. A module that needs more sets its own
+`useMocha { timeout = ... }`. In a browser, Mocha keeps its 2 seconds, unless the module sets them
+in its `karma.config.d`.
+
+A module whose JVM code needs a newer Java than Android, like for the foreign function API of
+Java 22, calls `jvmToolchainDesktop()`. It compiles and tests the JVM target with the JDK of
+`jvm-toolchain-desktop`, and keeps the other targets on `jvm-toolchain-default`.
+
 ### Source sets
 
 The `kmp` convention adds groups to the default hierarchy of Kotlin, which already has `native`,
@@ -261,6 +274,11 @@ A project that wants none of these groups sets `kotlin.mpp.applyDefaultHierarchy
 its `gradle.properties`, then applies its own template. That property also turns off the default
 hierarchy of Kotlin.
 
+A source set that only Native targets compile opts into `kotlinx.cinterop.ExperimentalForeignApi`
+and `kotlin.experimental.ExperimentalNativeApi`. One that only JS and Wasm JS compile opts into
+`kotlin.js.ExperimentalWasmJsInterop`. A source set that other targets compile too, like `nonJava`,
+gets none of them, since those targets lack the markers.
+
 ### API reference
 
 The `README.md` of a module, when it has one, becomes the first page of its reference. Its first
@@ -271,6 +289,39 @@ depends on and writes them to `docs/api/<version>`, one folder per version.
 ```shell
 ./gradlew :dokkaGenerate
 ```
+
+The reference documents the generated sources too, since their public declarations ship in the
+artifacts like the others.
+
+### Benchmarks
+
+A module of benchmarks applies `benchmark`. The root declares the kotlinx-benchmark plugin with
+`apply false`, like the Kotlin plugin, and the runtime of kotlinx-benchmark follows its version.
+
+```kotlin
+plugins {
+    alias(konventionsLibs.plugins.benchmark)
+}
+
+benchmark {
+    configurations.configureEach {
+        warmups = 3
+        iterations = 5
+        iterationTime = 2
+        iterationTimeUnit = "s"
+    }
+}
+```
+
+The module sets how its benchmarks measure, since that differs from one project to another.
+`./gradlew jvmBenchmark` runs them all, and `./gradlew jvmOnlyBenchmark -Pbenchmark=MapBenchmark`
+runs those whose name matches the pattern, like the ones of a class.
+
+When the module declares native targets, the native target of the machine runs the benchmarks of
+`commonMain` too, like `macosArm64Benchmark` on a Mac. The benchmarks of `jvmMain` stay on the JVM.
+On Native, kotlinx-benchmark measures a single thread, so a benchmark with several threads needs a
+program of its own. Explicit API mode is off, since kotlinx-benchmark writes its native runner
+without visibility, and benchmarks have no API.
 
 ### Compatibility
 

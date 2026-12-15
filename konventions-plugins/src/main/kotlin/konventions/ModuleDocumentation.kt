@@ -36,7 +36,7 @@ import kotlin.io.path.invariantSeparatorsPathString
 
 private val Fence = Regex("""^ {0,3}(```|~~~)""")
 private val InlineLink = Regex("""(!?)\[((?:[^\[\]]|\[[^\]]*])*)]\(([^)\s]+)""")
-private val ReferenceDefinition = Regex("""^( {0,3}\[[^\]]+]:\s*)(\S+)""")
+private val ReferenceDefinition = Regex("""^( {0,3}\[[^\]]+]:\s*)(\S+)""", RegexOption.MULTILINE)
 private val Scheme = Regex("""^[A-Za-z][A-Za-z0-9+.-]*:""")
 
 /**
@@ -88,27 +88,39 @@ internal abstract class ModuleDocumentation : DefaultTask() {
 
     private fun rewrite(lines: List<String>): List<String> {
         val body = mutableListOf<String>()
+        val text = mutableListOf<String>()
         var fenced = false
         var titled = false
+
+        // The text of a link may wrap over several lines, so the links are read across each run of
+        // text between the code blocks
+        fun flushText() {
+            if (text.isNotEmpty()) {
+                body += absoluteLinks(text.joinToString("\n")).lines()
+                text.clear()
+            }
+        }
 
         for (line in lines) {
             when {
                 Fence.containsMatchIn(line) -> {
+                    flushText()
                     fenced = !fenced
                     body += line
                 }
 
                 fenced -> body += line
                 !titled && line.startsWith("# ") && !line.startsWith("# Package ") -> titled = true
-                else -> body += absoluteLinks(line)
+                else -> text += line
             }
         }
 
+        flushText()
         return listOf("# Module ${moduleName.get()}", "") + body
     }
 
-    private fun absoluteLinks(line: String): String {
-        val inline = line.replace(InlineLink) { match ->
+    private fun absoluteLinks(markdown: String): String {
+        val inline = markdown.replace(InlineLink) { match ->
             val (image, text, destination) = match.destructured
             val target = absolute(destination, image = image.isNotEmpty())
             "$image[${absoluteLinks(text)}]($target"

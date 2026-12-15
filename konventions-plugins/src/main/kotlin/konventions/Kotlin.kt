@@ -28,9 +28,16 @@ import org.gradle.kotlin.dsl.the
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.targets.js.KotlinWasmTargetType
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
+import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
@@ -78,9 +85,70 @@ internal fun <E> E.configureKotlin()
     }
 
     jvmToolchain {
-        languageVersion = JavaLanguageVersion.of(project.catalogVersion("jvm-toolchain"))
+        languageVersion = JavaLanguageVersion.of(project.catalogVersion("jvm-toolchain-default"))
     }
 }
+
+///////////////////////////////////////////////////////////////////////////
+// Opt-ins
+///////////////////////////////////////////////////////////////////////////
+
+/**
+ * The opt-ins to the C interop and to the native API of the standard library.
+ */
+private val NativeOptIns = setOf(
+    "kotlin.experimental.ExperimentalNativeApi",
+    "kotlinx.cinterop.ExperimentalForeignApi",
+)
+
+/**
+ * The opt-in to the JS interop of JS and Wasm JS.
+ */
+private val WebOptIns = setOf("kotlin.js.ExperimentalWasmJsInterop")
+
+/**
+ * Opts each compilation into the interop of its platforms. A shared source set only gets the
+ * opt-ins that all of its platforms have, since an opt-in to a marker that a platform lacks warns.
+ */
+internal fun KotlinMultiplatformExtension.optInToInterop() {
+    val kotlin = this
+    val providers = project.providers
+
+    targets.configureEach {
+        compilations.configureEach {
+            val optIns = providers.provider { kotlin.interopOptIns(this) }
+            compileTaskProvider.configure { compilerOptions.optIn.addAll(optIns) }
+        }
+    }
+}
+
+private fun KotlinMultiplatformExtension.interopOptIns(
+    compilation: KotlinCompilation<*>,
+): Set<String> {
+    val target = compilation.target
+
+    if (target.platformType != KotlinPlatformType.common) {
+        return target.interopOptIns
+    }
+
+    // A metadata compilation compiles a shared source set, which the platforms compile again
+    val sourceSet = compilation.defaultSourceSet
+
+    val platforms = targets.filter { platform ->
+        platform.platformType != KotlinPlatformType.common &&
+            platform.compilations.any { sourceSet in it.allKotlinSourceSets }
+    }
+
+    return platforms.map { it.interopOptIns }.reduceOrNull(Set<String>::intersect).orEmpty()
+}
+
+private val KotlinTarget.interopOptIns: Set<String>
+    get() = when {
+        this is KotlinNativeTarget -> NativeOptIns
+        platformType == KotlinPlatformType.js -> WebOptIns
+        this is KotlinJsIrTarget && wasmTargetType == KotlinWasmTargetType.JS -> WebOptIns
+        else -> emptySet()
+    }
 
 ///////////////////////////////////////////////////////////////////////////
 // Targets

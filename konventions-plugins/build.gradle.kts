@@ -33,16 +33,18 @@ kotlin {
     explicitApi()
 
     jvmToolchain {
-        languageVersion = JavaLanguageVersion.of(libs.versions.jvm.toolchain.get())
+        languageVersion = JavaLanguageVersion.of(libs.versions.jvm.toolchain.default.get())
     }
 }
 
 dependencies {
-    // Each build brings its own Kotlin, Android and Plugin Portal plugins, and the settings plugin
+    // Each build brings its own Kotlin, Android, benchmark and Plugin Portal plugins, and the
+    // settings plugin
     compileOnly(project(":konventions-settings"))
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.gradle.pluginPublish)
     compileOnly(libs.kotlin.gradlePlugin)
+    compileOnly(libs.kotlinx.benchmarkPlugin)
 
     implementation(libs.dokka.gradlePlugin)
     implementation(libs.vanniktech.mavenPublish)

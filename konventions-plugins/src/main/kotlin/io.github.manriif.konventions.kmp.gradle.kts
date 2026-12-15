@@ -22,6 +22,7 @@
 import konventions.applyKotlinPlugin
 import konventions.configureKotlin
 import konventions.leaveToolRepositoriesToSettings
+import konventions.optInToInterop
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
@@ -34,6 +35,7 @@ leaveToolRepositoriesToSettings()
 
 extensions.configure<KotlinMultiplatformExtension> {
     configureKotlin()
+    optInToInterop()
 
     if (providers.gradleProperty("kotlin.mpp.applyDefaultHierarchyTemplate").orNull != "false") {
         @OptIn(ExperimentalKotlinGradlePluginApi::class)

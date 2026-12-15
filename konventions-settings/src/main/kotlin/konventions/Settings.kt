@@ -42,8 +42,10 @@ private const val LICENSE = "license"
 private const val REPOSITORY_DIRECTORY = "repositoryDirectory"
 
 private val Conventions = listOf(
+    "benchmark",
     "common",
     "dokka",
+    "gradle-runtime",
     "internal",
     "jvm",
     "kmp",

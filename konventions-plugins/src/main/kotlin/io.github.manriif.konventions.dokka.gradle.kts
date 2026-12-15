@@ -68,6 +68,8 @@ dokka {
             includes.from(moduleDocumentation)
         }
 
+        suppressGeneratedFiles = false
+
         sourceLink {
             localDirectory.set(sourceDirectory)
             remoteUrl(sourceUrl)

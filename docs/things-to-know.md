@@ -24,8 +24,6 @@ the build up.
 - **Gradle fails with "the plugin is already on the classpath with an unknown version"** when a
   module applies a convention that the root does not declare. The root build script declares each
   convention that a module applies, like `internal`, with `apply false`.
-- **A catalog version like `jvm-toolchain-ffm` turns `libs.versions.jvm.toolchain` into a
-  group.** A build script then reads the toolchain with `.asProvider()`.
 
 ## Kotlin
 
@@ -41,6 +39,19 @@ the build up.
 - **A library that runs inside Gradle needs the API version of the Kotlin of Gradle.** Gradle loads
   its own standard library first, 2.4.21 with Gradle 9.9. With API version 2.5, the library may call
   a member that the standard library 2.5 adds to an existing class, and fail with
-  `NoSuchMethodError`. Such a module sets the language and API version of the oldest Gradle it
-  supports, in its `kotlin` block, or in a convention of the project's `build-logic` when several
-  modules need it.
+  `NoSuchMethodError`. Such a module applies `gradle-runtime` in place of `jvm`, and names the
+  Kotlin of the oldest Gradle it supports as `gradle-kotlin` in the catalog.
+- **A module with `jvmToolchainDesktop()` publishes the bytecode of `jvm-toolchain-desktop` for the
+  JVM.** Its users run it on that Java, and compile for the same JVM target to call its inline
+  functions, since Kotlin does not inline bytecode of a newer JVM target. Its Android target keeps
+  the version of `jvm-toolchain-default`.
+
+## API reference
+
+- **Dokka warns "Unsupported annotation value" for an enum entry without its type**, like
+  `level = ERROR` in `@Deprecated`. `-Xcontext-sensitive-resolution` allows it, and Dokka does not
+  read that option, so the reference shows the annotation without that argument. The build passes,
+  since the conventions do not fail on the warnings of Dokka.
+- **Dokka warns that a type is unresolved in a public declaration of `javaMain` or `webMain`**, like
+  `Duration` or `JsAny`. Dokka analyzes a source set that two platforms share with the wrong
+  libraries. The reference shows the type without a link, and the build passes.
