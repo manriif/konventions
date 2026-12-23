@@ -24,6 +24,7 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension
 import konventions.LocalExtension
+import konventions.MOCHA_TIMEOUT
 import konventions.catalogVersion
 import konventions.environments
 import konventions.requiredLocal
@@ -202,9 +203,14 @@ public fun KotlinMultiplatformExtension.appleTargets(
 /**
  * Adds the JS target to `this` [KotlinMultiplatformExtension] and returns it in a list.
  *
+ * In a browser, the tests run in Chromium and Firefox, and on a Mac in WebKit too, the engine of
+ * Safari. The engines that the module names in `browser { test { } }` replace these. A module with
+ * a `karma.config.d` or a `webpack.config.d` folder is tested in Chrome instead, with Karma, the
+ * only runner that reads them.
+ *
  * In Node.js, Mocha gives a test 30 seconds instead of 2, since a test that takes milliseconds
- * alone can take seconds while a parallel build keeps the machine busy. A module that calls
- * `useMocha` on the test task replaces that timeout with its own.
+ * alone can take seconds while a parallel build keeps the machine busy. A module sets its own
+ * timeout with `useMocha` on the test task.
  *
  * @param browser Whether the target runs in a browser.
  * @param node Whether the target runs in Node.js.
@@ -220,7 +226,7 @@ public fun KotlinMultiplatformExtension.jsTargets(
             nodejs {
                 testTask {
                     useMocha {
-                        timeout = "30s"
+                        timeout = "$MOCHA_TIMEOUT"
                     }
                 }
             }
@@ -250,6 +256,8 @@ public fun KotlinMultiplatformExtension.linuxTargets(
 
 /**
  * Adds the Wasm JS target to `this` [KotlinMultiplatformExtension] and returns it in a list.
+ *
+ * In a browser, the tests run in the engines that [jsTargets] tells.
  *
  * @param browser Whether the target runs in a browser.
  * @param node Whether the target runs in Node.js.
@@ -286,9 +294,9 @@ public fun KotlinMultiplatformExtension.windowsTargets(): List<KotlinNativeTarge
 ///////////////////////////////////////////////////////////////////////////
 
 /**
- * Compiles and tests the JVM target of desktops and servers with the JDK named
- * `jvm-toolchain-desktop` in the catalog, for code that needs a newer Java than Android, like the
- * foreign function API of Java 22.
+ * Compiles and tests the JVM target of desktops and servers, its Java sources included, with the
+ * JDK named `jvm-toolchain-desktop` in the catalog. It is for code that needs a newer Java than
+ * Android, like the foreign function API of Java 22.
  *
  * The other targets keep the JDK of `jvm-toolchain-default`, so that Android and its lint stay on
  * the JDK that Gradle runs on. The JVM tests run with native access enabled, so that the JDK does
@@ -300,7 +308,13 @@ public fun KotlinMultiplatformExtension.jvmToolchainDesktop() {
         purpose = "the JDK of the JVM target of desktops and servers",
     )
 
-    val launcher = project.extensions.getByType<JavaToolchainService>().launcherFor {
+    val toolchains = project.extensions.getByType<JavaToolchainService>()
+
+    val compiler = toolchains.compilerFor {
+        languageVersion = JavaLanguageVersion.of(version)
+    }
+
+    val launcher = toolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(version)
     }
 
@@ -310,6 +324,10 @@ public fun KotlinMultiplatformExtension.jvmToolchainDesktop() {
                 if (this is UsesKotlinJavaToolchain) {
                     kotlinJavaToolchain.toolchain.use(launcher)
                 }
+            }
+
+            compileJavaTaskProvider?.configure {
+                javaCompiler = compiler
             }
         }
 

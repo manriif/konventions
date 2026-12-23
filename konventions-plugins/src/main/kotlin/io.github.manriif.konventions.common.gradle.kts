@@ -43,3 +43,8 @@ pluginManager.withPlugin("io.github.manriif.konventions.jvm") {
         abiValidation()
     }
 }
+
+// Kotlin 2.5.0 gives these two no order, and Gradle fails a build that runs both
+tasks.named { it == "checkKotlinAbi" }.configureEach {
+    mustRunAfter("updateKotlinAbi")
+}

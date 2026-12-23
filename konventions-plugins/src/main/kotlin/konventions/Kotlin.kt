@@ -31,12 +31,13 @@ import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
-import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 import org.jetbrains.kotlin.gradle.plugin.KotlinTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.KotlinWasmTargetType
 import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
+import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
@@ -84,8 +85,24 @@ internal fun <E> E.configureKotlin()
         }
     }
 
+    sourceSets.configureEach {
+        languageSettings.optIn("kotlin.concurrent.atomics.ExperimentalAtomicApi")
+    }
+
     jvmToolchain {
         languageVersion = JavaLanguageVersion.of(project.catalogVersion("jvm-toolchain-default"))
+    }
+}
+
+/**
+ * Links the JS programs without the cache of Kotlin.
+ *
+ * With it, Kotlin 2.5.0 misses the tests that an abstract class gains, in its subclasses of other
+ * files. The build passes without them, even on a fresh clone that shares the Gradle build cache.
+ */
+internal fun Project.linkJsWithoutCache() {
+    tasks.withType<KotlinJsIrLink>().configureEach {
+        incrementalJsIr = false
     }
 }
 
@@ -98,7 +115,9 @@ internal fun <E> E.configureKotlin()
  */
 private val NativeOptIns = setOf(
     "kotlin.experimental.ExperimentalNativeApi",
+    "kotlinx.cinterop.BetaInteropApi",
     "kotlinx.cinterop.ExperimentalForeignApi",
+    "kotlinx.cinterop.UnsafeNumber",
 )
 
 /**
@@ -107,36 +126,27 @@ private val NativeOptIns = setOf(
 private val WebOptIns = setOf("kotlin.js.ExperimentalWasmJsInterop")
 
 /**
- * Opts each compilation into the interop of its platforms. A shared source set only gets the
+ * Opts each source set into the interop of its platforms. A shared source set only gets the
  * opt-ins that all of its platforms have, since an opt-in to a marker that a platform lacks warns.
+ *
+ * The compile tasks take the opt-ins of their source sets. The IDE reads those of the source sets,
+ * and some have no compile task of their own, like `mingwMain` and `nativeTest`.
  */
 internal fun KotlinMultiplatformExtension.optInToInterop() {
     val kotlin = this
-    val providers = project.providers
 
-    targets.configureEach {
-        compilations.configureEach {
-            val optIns = providers.provider { kotlin.interopOptIns(this) }
-            compileTaskProvider.configure { compilerOptions.optIn.addAll(optIns) }
+    // The platforms of a source set are final once the module script has run
+    project.afterEvaluate {
+        kotlin.sourceSets.configureEach {
+            kotlin.interopOptIns(this).forEach(languageSettings::optIn)
         }
     }
 }
 
-private fun KotlinMultiplatformExtension.interopOptIns(
-    compilation: KotlinCompilation<*>,
-): Set<String> {
-    val target = compilation.target
-
-    if (target.platformType != KotlinPlatformType.common) {
-        return target.interopOptIns
-    }
-
-    // A metadata compilation compiles a shared source set, which the platforms compile again
-    val sourceSet = compilation.defaultSourceSet
-
-    val platforms = targets.filter { platform ->
-        platform.platformType != KotlinPlatformType.common &&
-            platform.compilations.any { sourceSet in it.allKotlinSourceSets }
+private fun KotlinMultiplatformExtension.interopOptIns(sourceSet: KotlinSourceSet): Set<String> {
+    val platforms = targets.filter { target ->
+        target.platformType != KotlinPlatformType.common &&
+            target.compilations.any { sourceSet in it.allKotlinSourceSets }
     }
 
     return platforms.map { it.interopOptIns }.reduceOrNull(Set<String>::intersect).orEmpty()
@@ -155,11 +165,16 @@ private val KotlinTarget.interopOptIns: Set<String>
 ///////////////////////////////////////////////////////////////////////////
 
 /**
+ * The milliseconds that Mocha gives to a test, instead of 2,000.
+ */
+internal const val MOCHA_TIMEOUT = 30_000
+
+/**
  * Makes `this` web target run in a browser, in Node.js, or in both.
  */
 internal fun KotlinJsTargetDsl.environments(browser: Boolean, node: Boolean) {
     if (browser) {
-        browser()
+        setUpBrowser()
     }
 
     if (node) {

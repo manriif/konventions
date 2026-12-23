@@ -21,7 +21,9 @@
  */
 import konventions.applyKotlinPlugin
 import konventions.configureKotlin
+import konventions.installEnginesOnce
 import konventions.leaveToolRepositoriesToSettings
+import konventions.linkJsWithoutCache
 import konventions.optInToInterop
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -32,6 +34,8 @@ plugins {
 
 applyKotlinPlugin("org.jetbrains.kotlin.multiplatform")
 leaveToolRepositoriesToSettings()
+installEnginesOnce()
+linkJsWithoutCache()
 
 extensions.configure<KotlinMultiplatformExtension> {
     configureKotlin()

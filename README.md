@@ -55,7 +55,7 @@ itself, in its settings and in its modules.
 |------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `io.github.manriif.konventions`          | The settings plugin. Declares the repositories, with the Node.js, Yarn, V8, Binaryen and wasmtime distributions that the Kotlin plugin downloads. Applies the Java toolchain resolver, and turns on the type-safe project accessors. Gives the `konventionsLibs` catalog of the conventions, and the `includeProject` and `folder` functions. |
 | `io.github.manriif.konventions.local`    | Adds the `local` block, where a module gives its name, its description, the namespace of its Android target and the tags of its Gradle plugins. Sets the group and the version of the module.             |
-| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.5 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Opts the Native source sets into the C interop and the JS and Wasm JS ones into the JS interop. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the module, since the settings declare them. |
+| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.5 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Opts every source set into the atomics of the standard library, the Native ones into the C interop, and the JS and Wasm JS ones into the JS interop. Links the JS tests without the cache of Kotlin, which can leave tests out. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the module, since the settings declare them. |
 | `io.github.manriif.konventions.jvm`      | Applies the Kotlin JVM plugin, with the compiler options and the Java toolchain of `kmp`. Adds `kotlin-test` to the tests, and runs them on the JUnit Platform. Turns off the version warnings of a module with `kotlin-dsl`.                                                                                    |
 | `io.github.manriif.konventions.gradle-runtime` | Applies `jvm`, with the language and API version of the oldest Gradle that runs the module, for a library that runs inside Gradle. |
 | `io.github.manriif.konventions.publish`  | Publishes to Maven Central with the vanniktech plugin, signs the publications and fills the POM.                                                                                                             |
@@ -95,7 +95,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.10"
+    id("io.github.manriif.konventions") version "0.0.11"
 }
 
 rootProject.name = "example-project"
@@ -223,14 +223,52 @@ kotlin {
 JS and Wasm JS run in a browser and in Node.js. The `browser` and `node` flags of `allTargets()`
 and `webTargets()` choose one of them. Wasm WASI runs in wasmtime.
 
-Mocha gives a JS test 30 seconds instead of 2, since a test that takes milliseconds alone can take
-seconds while a parallel build keeps the machine busy. A module that needs more sets its own
-`useMocha { timeout = ... }`. In a browser, Mocha keeps its 2 seconds, unless the module sets them
-in its `karma.config.d`.
+In Node.js, Mocha gives a test 30 seconds instead of 2, since a test that takes milliseconds alone
+can take seconds while a parallel build keeps the machine busy. A module that needs more sets its
+own time, with `useMocha { timeout = ... }`.
 
 A module whose JVM code needs a newer Java than Android, like for the foreign function API of
-Java 22, calls `jvmToolchainDesktop()`. It compiles and tests the JVM target with the JDK of
-`jvm-toolchain-desktop`, and keeps the other targets on `jvm-toolchain-default`.
+Java 22, calls `jvmToolchainDesktop()`. It compiles and tests the JVM target, its Java sources
+included, with the JDK of `jvm-toolchain-desktop`, and keeps the other targets on
+`jvm-toolchain-default`.
+
+### Browser tests
+
+The browser tests of JS and Wasm JS run in Chromium and Firefox, and on a Mac in WebKit too, the
+engine of Safari. They use the runner that Kotlin builds on Playwright and marks as experimental.
+It downloads the engines the first time, and they take about 1.1 GB on a Mac. An engine has 5
+minutes for all the tests of a target, and a single test may take as long.
+
+A module changes this with the `test` block of the Kotlin plugin. The engines that it names replace
+the default ones.
+
+```kotlin
+import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
+import kotlin.time.Duration.Companion.minutes
+
+kotlin {
+    webTargets()
+
+    js {
+        browser {
+            @OptIn(ExperimentalJsTestDsl::class)
+            test {
+                timeout = 10.minutes // For one test, and for all the tests of an engine
+                chromium()
+                webkit()
+            }
+        }
+    }
+}
+```
+
+The tests find the test resources of the module in the `kotlin` folder, next to their page. The
+file `src/webTest/resources/worker/worker.mjs` is at the URL `kotlin/worker/worker.mjs`, so that a
+test can start a real worker.
+
+A module with a `karma.config.d` or a `webpack.config.d` folder is tested with Karma instead, the
+only runner that reads them. Karma runs in the Chrome of the machine, and gives a test 30 seconds.
+[Things to know](docs/things-to-know.md#browser-tests) has the pitfalls of both.
 
 ### Source sets
 
@@ -274,10 +312,12 @@ A project that wants none of these groups sets `kotlin.mpp.applyDefaultHierarchy
 its `gradle.properties`, then applies its own template. That property also turns off the default
 hierarchy of Kotlin.
 
-A source set that only Native targets compile opts into `kotlinx.cinterop.ExperimentalForeignApi`
-and `kotlin.experimental.ExperimentalNativeApi`. One that only JS and Wasm JS compile opts into
-`kotlin.js.ExperimentalWasmJsInterop`. A source set that other targets compile too, like `nonJava`,
-gets none of them, since those targets lack the markers.
+A source set that only Native targets compile opts into `ExperimentalForeignApi`, `BetaInteropApi`
+and `UnsafeNumber` of `kotlinx.cinterop`, and into `kotlin.experimental.ExperimentalNativeApi`. One
+that only JS and Wasm JS compile opts into `kotlin.js.ExperimentalWasmJsInterop`. A source set that
+other targets compile too, like `nonJava`, gets none of them, since those targets lack the markers.
+Every source set opts into the atomics of the standard library, with
+`kotlin.concurrent.atomics.ExperimentalAtomicApi`.
 
 ### API reference
 
@@ -315,7 +355,12 @@ benchmark {
 
 The module sets how its benchmarks measure, since that differs from one project to another.
 `./gradlew jvmBenchmark` runs them all, and `./gradlew jvmOnlyBenchmark -Pbenchmark=MapBenchmark`
-runs those whose name matches the pattern, like the ones of a class.
+runs those whose name matches the pattern, like the ones of a class. Each run writes its report to
+a folder of its own, under `build/reports/benchmarks`, which `clean` deletes.
+
+kotlinx-benchmark runs on the Java toolchain of the module, which `jvmToolchainDesktop()` leaves
+alone. A module that measures code of a newer Java sets the toolchain itself, with
+`jvmToolchain(libs.versions.jvm.toolchain.desktop.get().toInt())`.
 
 When the module declares native targets, the native target of the machine runs the benchmarks of
 `commonMain` too, like `macosArm64Benchmark` on a Mac. The benchmarks of `jvmMain` stay on the JVM.

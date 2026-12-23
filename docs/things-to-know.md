@@ -36,6 +36,10 @@ the build up.
 - **A workflow that names `wasmWasiNodeTest` fails on an unknown task.** `wasmWasiTargets()` runs
   the tests in wasmtime, so the Kotlin plugin names the task `wasmWasiWasmtimeTest`. Name
   `wasmWasiTest` instead, which runs them whatever the runtime.
+- **The compiler does not flag a C number that changes size between the Native platforms**, like
+  `mode_t`, with 16 bits on Apple and 32 on Linux. Kotlin marks these numbers with `UnsafeNumber`,
+  which the conventions opt into. In a source set that several targets share, pass them through
+  `convert()` rather than a fixed size like `toUShort()`.
 - **A library that runs inside Gradle needs the API version of the Kotlin of Gradle.** Gradle loads
   its own standard library first, 2.4.21 with Gradle 9.9. With API version 2.5, the library may call
   a member that the standard library 2.5 adds to an existing class, and fail with
@@ -46,8 +50,38 @@ the build up.
   functions, since Kotlin does not inline bytecode of a newer JVM target. Its Android target keeps
   the version of `jvm-toolchain-default`.
 
+## Browser tests
+
+- **A workflow that tests the browsers on Linux only leaves Safari out.** WebKit runs on a Mac only,
+  since it needs system packages on Linux that the Kotlin plugin does not install. Run
+  `jsBrowserTest` and `wasmJsBrowserTest` in the macOS job too.
+- **A test that hangs hides the tests after it.** The time of an engine covers all of its tests.
+  When it runs out, Gradle names the test that was running, skips the rest and goes on with the next
+  engine.
+- **A module that calls `useKarma` needs a `karma.config.d`.** Without this folder, the Kotlin
+  plugin fails with "Duplicate JS browser test framework configuration", since the conventions set
+  up the other runner. With it, the call replaces the Karma setup of the conventions and brings
+  Mocha back to 2 seconds, so a file of the folder sets the time.
+- **A `karma.config.d` that a task writes belongs in the repository.** The conventions look for the
+  folder before any task runs. On a fresh clone without it, the first build tests the module in the
+  engines, and the next ones with Karma.
+- **A module that gives Mocha more than a minute in Karma raises the limit of Karma too.** Karma
+  drops a browser that stays silent for 60 seconds, which stops the whole run without telling which
+  test hangs. A file in the `karma.config.d` of the module sets both:
+
+  ```js
+  config.set({
+      browserNoActivityTimeout: 360000,
+      client: { mocha: { timeout: 300000 } },
+  });
+  ```
+
 ## API reference
 
+- **A README heading that starts with `Module` or `Package` fails the API reference.** Dokka reads
+  `## Modules` as one of its own sections, like `# Package <name>`, and stops, with an error like
+  "Unexpected classifier". A comment like `# Package the app` in a code sample does the same. Start
+  with another word, as in `## The modules`.
 - **Dokka warns "Unsupported annotation value" for an enum entry without its type**, like
   `level = ERROR` in `@Deprecated`. `-Xcontext-sensitive-resolution` allows it, and Dokka does not
   read that option, so the reference shows the annotation without that argument. The build passes,

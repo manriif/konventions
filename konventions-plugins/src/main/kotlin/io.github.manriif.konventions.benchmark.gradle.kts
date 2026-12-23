@@ -60,3 +60,9 @@ benchmark.targets.register("jvm")
 benchmark.configurations.register("only") {
     providers.gradleProperty("benchmark").orNull?.let { include(it) }
 }
+
+// kotlinx-benchmark names the folder of a report while Gradle configures the build. A run that
+// reuses the configuration would write over the last report.
+tasks.named { it.endsWith("Benchmark") }.configureEach {
+    notCompatibleWithConfigurationCache("kotlinx-benchmark names its reports at configuration time")
+}

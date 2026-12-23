@@ -26,7 +26,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.10"
+    id("io.github.manriif.konventions") version "0.0.11"
 }
 
 rootProject.name = "build-logic"
@@ -40,6 +40,18 @@ A convention of the project reads the `konventions` block of the settings throug
 An included build takes the `konventions` block of the build that includes it, unless it declares
 its own. A build with no catalog takes the one of the folder above. This is how the builds of one
 repository share their settings and their catalog.
+
+`./gradlew build` leaves the tests and the API check of an included build out, without a word, since
+Gradle only runs the tasks of the main build. The root build script adds them to its own `check`,
+with one line for each project of the included build.
+
+```kotlin
+tasks.named("check") {
+    dependsOn(gradle.includedBuild("example-gradle-plugin").task(":check"))
+}
+```
+
+Any other task needs its path, as in `./gradlew :example-gradle-plugin:updateKotlinAbi`.
 
 The API reference of the root can gather the modules of a build that the settings include outside
 `pluginManagement`. The root build script names them by their coordinates in the catalog, like

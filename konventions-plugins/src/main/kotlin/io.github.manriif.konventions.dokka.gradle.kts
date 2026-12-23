@@ -26,8 +26,6 @@ import konventions.pathInRepository
 import konventions.repositoryUrl
 import konventions.requiredLocal
 import konventions.shared
-import org.gradle.api.tasks.SourceSet.MAIN_SOURCE_SET_NAME
-import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet.Companion.COMMON_MAIN_SOURCE_SET_NAME
 
 plugins {
     id("io.github.manriif.konventions.local")
@@ -44,6 +42,7 @@ private val sourceUrl = repository.zip(pathInRepository(sourceDirectory)) { url,
     "$url/tree/main/$path"
 }
 
+@Suppress("TaskMissingDescription")
 private val moduleDocumentation = tasks.register<ModuleDocumentation>("dokkaModuleDocumentation") {
     readme = readmeFile
     moduleName = localName
@@ -62,9 +61,7 @@ dokka {
     }
 
     dokkaSourceSets.configureEach {
-        val main = name == COMMON_MAIN_SOURCE_SET_NAME || name == MAIN_SOURCE_SET_NAME
-
-        if (main && readmeFile.asFile.exists()) {
+        if (readmeFile.asFile.exists()) {
             includes.from(moduleDocumentation)
         }
 
