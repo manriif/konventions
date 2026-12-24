@@ -26,7 +26,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.11"
+    id("io.github.manriif.konventions") version "0.0.12"
 }
 
 rootProject.name = "build-logic"

@@ -55,7 +55,7 @@ itself, in its settings and in its modules.
 |------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `io.github.manriif.konventions`          | The settings plugin. Declares the repositories, with the Node.js, Yarn, V8, Binaryen and wasmtime distributions that the Kotlin plugin downloads. Applies the Java toolchain resolver, and turns on the type-safe project accessors. Gives the `konventionsLibs` catalog of the conventions, and the `includeProject` and `folder` functions. |
 | `io.github.manriif.konventions.local`    | Adds the `local` block, where a module gives its name, its description, the namespace of its Android target and the tags of its Gradle plugins. Sets the group and the version of the module.             |
-| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.5 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Opts every source set into the atomics of the standard library, the Native ones into the C interop, and the JS and Wasm JS ones into the JS interop. Links the JS tests without the cache of Kotlin, which can leave tests out. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the module, since the settings declare them. |
+| `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.5 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Opts every source set into the atomics of the standard library, the Native ones into the C interop, and the JS and Wasm JS ones into the JS interop. Links the JS tests without the cache of Kotlin, which can leave tests out. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the module, since the settings declare them. Publishes the targets other than the JVM and Android in one Kotlin archive. |
 | `io.github.manriif.konventions.jvm`      | Applies the Kotlin JVM plugin, with the compiler options and the Java toolchain of `kmp`. Adds `kotlin-test` to the tests, and runs them on the JUnit Platform. Turns off the version warnings of a module with `kotlin-dsl`.                                                                                    |
 | `io.github.manriif.konventions.gradle-runtime` | Applies `jvm`, with the language and API version of the oldest Gradle that runs the module, for a library that runs inside Gradle. |
 | `io.github.manriif.konventions.publish`  | Publishes to Maven Central with the vanniktech plugin, signs the publications and fills the POM.                                                                                                             |
@@ -95,7 +95,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.11"
+    id("io.github.manriif.konventions") version "0.0.12"
 }
 
 rootProject.name = "example-project"

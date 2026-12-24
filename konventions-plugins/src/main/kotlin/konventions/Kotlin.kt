@@ -165,11 +165,6 @@ private val KotlinTarget.interopOptIns: Set<String>
 ///////////////////////////////////////////////////////////////////////////
 
 /**
- * The milliseconds that Mocha gives to a test, instead of 2,000.
- */
-internal const val MOCHA_TIMEOUT = 30_000
-
-/**
  * Makes `this` web target run in a browser, in Node.js, or in both.
  */
 internal fun KotlinJsTargetDsl.environments(browser: Boolean, node: Boolean) {

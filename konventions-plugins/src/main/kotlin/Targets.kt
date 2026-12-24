@@ -28,6 +28,7 @@ import konventions.MOCHA_TIMEOUT
 import konventions.catalogVersion
 import konventions.environments
 import konventions.requiredLocal
+import konventions.writeMochaScript
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.jvm.toolchain.JavaToolchainService
 import org.gradle.kotlin.dsl.assign
@@ -228,6 +229,8 @@ public fun KotlinMultiplatformExtension.jsTargets(
                     useMocha {
                         timeout = "$MOCHA_TIMEOUT"
                     }
+
+                    nodeJsArgs += listOf("--require", writeMochaScript("cjs").path)
                 }
             }
         }

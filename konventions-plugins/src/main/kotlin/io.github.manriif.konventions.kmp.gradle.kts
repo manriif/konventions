@@ -27,6 +27,7 @@ import konventions.linkJsWithoutCache
 import konventions.optInToInterop
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.plugin.KotlinPublicationFormat
 
 plugins {
     id("io.github.manriif.konventions.local")
@@ -40,6 +41,9 @@ linkJsWithoutCache()
 extensions.configure<KotlinMultiplatformExtension> {
     configureKotlin()
     optInToInterop()
+
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    publishing.publicationFormat.convention(KotlinPublicationFormat.KOTLIN_ARCHIVE)
 
     if (providers.gradleProperty("kotlin.mpp.applyDefaultHierarchyTemplate").orNull != "false") {
         @OptIn(ExperimentalKotlinGradlePluginApi::class)

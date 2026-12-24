@@ -58,6 +58,17 @@ the build up.
 - **A test that hangs hides the tests after it.** The time of an engine covers all of its tests.
   When it runs out, Gradle names the test that was running, skips the rest and goes on with the next
   engine.
+- **A test can be in the report twice, passed and then failed.** An error came once it was over,
+  like the one of a timer or of a worker that a test starts. The conventions report it on the last
+  test that ran, in Node.js too. Kotlin would drop it, together with the tests that follow. Wait in
+  the test for what it starts, or handle the error there.
+- **A test can fail for an error that an earlier one left behind**, when the error comes while it
+  runs. The test after it may fail too, with "done() called multiple times". Look at what the tests
+  before them start. On Wasm JS in Node.js, the failure reads "Test running process exited
+  unexpectedly".
+- **A failed test named `the tests load` stands for all the tests of an engine.** This engine could
+  not load them, while the others may pass. The error tells why, like a WebAssembly feature that the
+  engine lacks.
 - **A module that calls `useKarma` needs a `karma.config.d`.** Without this folder, the Kotlin
   plugin fails with "Duplicate JS browser test framework configuration", since the conventions set
   up the other runner. With it, the call replaces the Karma setup of the conventions and brings
@@ -89,3 +100,32 @@ the build up.
 - **Dokka warns that a type is unresolved in a public declaration of `javaMain` or `webMain`**, like
   `Duration` or `JsAny`. Dokka analyzes a source set that two platforms share with the wrong
   libraries. The reference shows the type without a link, and the build passes.
+
+## Publication
+
+- **The artifact of a single target, like `example-js` or `example-iosarm64`, does not exist.** Only
+  the JVM and Android targets have their own. The others share one Kotlin archive,
+  `example-1.0.0.kar.xz`. Maven Central limits the files and the size that a namespace publishes in
+  a month, and one artifact per target uses them up. Depend on `example`, and Gradle takes the right
+  target from it.
+- **A publication fails with "Kotlin Archive publication is incomplete"** on a machine that can't
+  build every target, even to Maven Local. The C interop of an Apple target needs a Mac, for
+  example. Publish from macOS. A check that does without the missing targets passes
+  `-Pkotlin.allowIncompleteKotlinArchivePublication=true`.
+- **A publication fails with "multiple artifacts with the identical extension and classifier"** when
+  a module attaches a different file to each target under one classifier, like a `resources` zip for
+  JS and another for Wasm. The archive brings both to the same artifact. Put the target in the
+  classifier, as in `resources-js`. Targets that share one file need nothing.
+- **A build that verifies the signatures of its dependencies refuses the archive before Gradle
+  9.10**, which looks for its signature under a wrong name. Record the checksum of the archive in
+  the verification file.
+- **A tool may not read the archive**, like Kotlin Toolchain before 0.15.0. A module can publish one
+  artifact per target again in its build script. The `kotlin.publicationFormat` property has no
+  effect, since the convention takes its place.
+
+  ```kotlin
+  kotlin {
+      @OptIn(ExperimentalKotlinGradlePluginApi::class)
+      publishing.publicationFormat.set(KotlinPublicationFormat.LEGACY_MULTIPLE_PUBLICATIONS)
+  }
+  ```

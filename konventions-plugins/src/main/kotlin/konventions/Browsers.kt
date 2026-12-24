@@ -50,6 +50,16 @@ private val EngineTimeout = 5.minutes
 private val HomeFolders = listOf("Documents", "Downloads", "Library/Application Support")
 
 /**
+ * The task that writes the page of the JS tests.
+ */
+private const val JS_PAGE_TASK = "prepareWebpackBundleForKotlinJsTests"
+
+/**
+ * The comment that Kotlin leaves in the page of the tests, where a build adds its own code.
+ */
+private const val PAGE_CONFIG = "// KOTLIN_TEST_BROWSER_CONFIG"
+
+/**
  * Makes `this` web target run in a browser. Its tests run in several engines, or in Karma when the
  * module has a folder that only Karma reads.
  */
@@ -97,12 +107,34 @@ private fun KotlinJsTargetDsl.testInEngines() {
         }
     }
 
+    failOnEveryError()
+
     if (platformType == KotlinPlatformType.js) {
         serveTestResources()
     }
 
     if (HostManager.hostIsMac) {
         isolateEngines()
+    }
+}
+
+/**
+ * Adds [MochaScript] to the page that tests `this` target.
+ */
+private fun KotlinJsTargetDsl.failOnEveryError() {
+    val pageTask = when (platformType) {
+        KotlinPlatformType.js -> JS_PAGE_TASK
+        else -> "${name}TestBundleAsEsm"
+    }
+
+    project.tasks.named { it == pageTask }.configureEach {
+        doLast {
+            val page = outputs.files.map { it.resolve("test.html") }.first { it.exists() }
+            val html = page.readText()
+
+            check(PAGE_CONFIG in html) { "Kotlin changed the page of the tests: $page" }
+            page.writeText(html.replace(PAGE_CONFIG, MochaScript))
+        }
     }
 }
 
@@ -115,7 +147,7 @@ private fun KotlinJsTargetDsl.serveTestResources() {
     val resources = project.files(project.tasks.named(test.processResourcesTaskName))
     val served = project.layout.buildDirectory.dir("kotlinJsTest/dist/kotlin").get().asFile
 
-    project.tasks.named { it == "prepareWebpackBundleForKotlinJsTests" }.configureEach {
+    project.tasks.named { it == JS_PAGE_TASK }.configureEach {
         inputs.files(resources)
 
         doLast {
@@ -187,26 +219,29 @@ internal abstract class InstalledEngines : BuildService<BuildServiceParameters.N
 ///////////////////////////////////////////////////////////////////////////
 
 /**
- * Tests `this` target in Karma like the Kotlin plugin does, with [MOCHA_TIMEOUT] for each test.
+ * Tests `this` target in Karma like the Kotlin plugin does, with [MOCHA_TIMEOUT] for each test and
+ * [MochaScript].
  *
- * Only a file can set that timeout, and the Kotlin plugin reads the files of a single folder. So
- * the task writes a file with the timeout and the `karma.config.d` of the module, in that order,
- * for the settings of the module to win.
+ * Only a file can set these, and the Kotlin plugin reads the files of a single folder. So the task
+ * writes a file with them and the `karma.config.d` of the module, in that order, for the settings
+ * of the module to win.
  */
 private fun KotlinJsTargetDsl.testInKarma() {
     val moduleFolder = project.file("karma.config.d")
 
-    // Karma drops a browser after 30 silent seconds, before Mocha names the test that hangs
-    val timeouts = """
-        config.set({
-            browserNoActivityTimeout: ${2 * MOCHA_TIMEOUT},
-            client: { mocha: { timeout: $MOCHA_TIMEOUT } },
-        });
-    """.trimIndent()
-
     browser {
         testTask {
             val folder = project.layout.buildDirectory.dir("karma/$name").get().asFile
+            val script = writeMochaScript("js").invariantSeparatorsPath
+
+            // Karma drops a browser after 30 silent seconds, before Mocha names the test that hangs
+            val defaults = """
+                config.files.unshift("$script");
+                config.set({
+                    browserNoActivityTimeout: ${2 * MOCHA_TIMEOUT},
+                    client: { mocha: { timeout: $MOCHA_TIMEOUT } },
+                });
+            """.trimIndent()
 
             useKarma {
                 useChromeHeadless()
@@ -215,7 +250,7 @@ private fun KotlinJsTargetDsl.testInKarma() {
 
             doFirst {
                 val moduleFiles = moduleFolder.listFiles().orEmpty().filter { it.extension == "js" }
-                val settings = listOf(timeouts) + moduleFiles.sorted().map { it.readText() }
+                val settings = listOf(defaults) + moduleFiles.sorted().map { it.readText() }
 
                 folder.mkdirs()
                 folder.resolve("karma.js").writeText(settings.joinToString("\n"))
