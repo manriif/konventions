@@ -20,9 +20,12 @@
  * SOFTWARE.
  */
 import konventions.leaveToolRepositoriesToSettings
+import konventions.publishInOneUpload
 
 plugins {
     id("io.github.manriif.konventions.dokka")
+    id("com.vanniktech.maven.publish.base")
 }
 
 leaveToolRepositoriesToSettings()
+publishInOneUpload()

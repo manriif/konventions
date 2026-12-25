@@ -19,11 +19,13 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
+import com.vanniktech.maven.publish.tasks.JavadocJar
 import konventions.DEVELOPER_ID
 import konventions.DEVELOPER_NAME
 import konventions.DEVELOPER_URL
 import konventions.LocalExtension
 import konventions.local
+import konventions.publishInOneUpload
 import konventions.repositoryPath
 import konventions.repositoryUrl
 import konventions.requiredLocal
@@ -37,8 +39,9 @@ plugins {
     com.vanniktech.maven.publish
 }
 
+publishInOneUpload()
+
 mavenPublishing {
-    publishToMavenCentral(automaticRelease = true)
     signAllPublications()
 
     pom {
@@ -68,6 +71,14 @@ mavenPublishing {
             developerConnection = repositoryPath.map { "scm:git:ssh://git@$it.git" }
         }
     }
+}
+
+// The plugin gives the same API reference to each publication of a module. Only the root one keeps
+// it, since Maven Central limits the size of what it takes. It still wants a jar in the others.
+pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+    tasks.withType<JavadocJar>()
+        .named { !it.startsWith("kotlinMultiplatform") }
+        .configureEach { exclude("**") }
 }
 
 pluginManager.withPlugin("com.gradle.plugin-publish") {

@@ -26,7 +26,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.12"
+    id("io.github.manriif.konventions") version "0.0.13"
 }
 
 rootProject.name = "build-logic"
@@ -52,6 +52,22 @@ tasks.named("check") {
 ```
 
 Any other task needs its path, as in `./gradlew :example-gradle-plugin:updateKotlinAbi`.
+
+Maven Central counts each upload as a release, so the builds of a repository share one. Name them
+all in the command that publishes. The included builds then add their publications to the upload of
+the main build.
+
+```shell
+# Everything, in one upload
+./gradlew publishToMavenCentral :example-gradle-plugin:publishToMavenCentral
+
+# The included build alone, in an upload of the root project
+./gradlew :publishToMavenCentral :example-gradle-plugin:publishToMavenCentral
+```
+
+An included build uploads nothing by itself, so a command without the main build fails. The root
+project has the task of the second command when it applies `root`, or when it is a module that
+publishes.
 
 The API reference of the root can gather the modules of a build that the settings include outside
 `pluginManagement`. The root build script names them by their coordinates in the catalog, like

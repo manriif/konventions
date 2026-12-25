@@ -58,11 +58,11 @@ itself, in its settings and in its modules.
 | `io.github.manriif.konventions.kmp`      | Applies the Kotlin Multiplatform plugin and `local`. Turns on explicit API mode, all warnings as errors, `-Xreturn-value-checker=full`, `-Xcontext-sensitive-resolution` and `-Xexpect-actual-classes`. Sets Kotlin 2.5 as the language and API version, sets the Java toolchain, adds groups of source sets, and adds `kotlin-test` to `commonTest`. Opts every source set into the atomics of the standard library, the Native ones into the C interop, and the JS and Wasm JS ones into the JS interop. Links the JS tests without the cache of Kotlin, which can leave tests out. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the module, since the settings declare them. Publishes the targets other than the JVM and Android in one Kotlin archive. |
 | `io.github.manriif.konventions.jvm`      | Applies the Kotlin JVM plugin, with the compiler options and the Java toolchain of `kmp`. Adds `kotlin-test` to the tests, and runs them on the JUnit Platform. Turns off the version warnings of a module with `kotlin-dsl`.                                                                                    |
 | `io.github.manriif.konventions.gradle-runtime` | Applies `jvm`, with the language and API version of the oldest Gradle that runs the module, for a library that runs inside Gradle. |
-| `io.github.manriif.konventions.publish`  | Publishes to Maven Central with the vanniktech plugin, signs the publications and fills the POM.                                                                                                             |
+| `io.github.manriif.konventions.publish`  | Publishes to Maven Central with the vanniktech plugin, in one upload for all the builds of the repository. Signs the publications and fills the POM. Gives the API reference to the root artifact of a module only.                                                      |
 | `io.github.manriif.konventions.dokka`    | Configures the API reference, with the `README.md` of the module as its first page, generated sources included. In the root project, writes it to `docs/api/<version>`, except in an included build. |
 | `io.github.manriif.konventions.internal` | Applies `dokka` and `publish`, for a published module that only the other modules of the project use. Records no API. |
 | `io.github.manriif.konventions.common`   | Applies `internal`. With `kmp` or `jvm`, checks the public API against the dump committed in the module. |
-| `io.github.manriif.konventions.root`     | Applies `dokka`, for the root project of a build with several projects. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the root project, where it sets up Node.js and Yarn for the whole build. |
+| `io.github.manriif.konventions.root`     | Applies `dokka`, for the root project of a build with several projects. Uploads the publications of the included builds to Maven Central. Keeps the Kotlin plugin from declaring the Node.js, Yarn, V8, Binaryen and wasmtime distributions in the root project, where it sets up Node.js and Yarn for the whole build. |
 | `io.github.manriif.konventions.benchmark` | Applies `kmp` and the kotlinx-benchmark plugin, for a module of benchmarks. Adds the JVM target, its benchmarks, those of the native target of the machine and the runtime of kotlinx-benchmark. Turns off explicit API mode. |
 
 A public module applies `common` next to `kmp` or `jvm`. A published module that only the other
@@ -95,7 +95,7 @@ pluginManagement {
 }
 
 plugins {
-    id("io.github.manriif.konventions") version "0.0.12"
+    id("io.github.manriif.konventions") version "0.0.13"
 }
 
 rootProject.name = "example-project"

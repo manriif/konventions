@@ -108,6 +108,10 @@ the build up.
   `example-1.0.0.kar.xz`. Maven Central limits the files and the size that a namespace publishes in
   a month, and one artifact per target uses them up. Depend on `example`, and Gradle takes the right
   target from it.
+- **The documentation jar of `example-jvm` and `example-android` is empty.** Only the one of
+  `example` holds the API reference. Three copies of it would make most of the size of a release,
+  which Maven Central limits per month. An IDE still shows the documentation, since it reads the
+  sources, which every artifact has.
 - **A publication fails with "Kotlin Archive publication is incomplete"** on a machine that can't
   build every target, even to Maven Local. The C interop of an Apple target needs a Mac, for
   example. Publish from macOS. A check that does without the missing targets passes
